@@ -1,3 +1,6 @@
+import { SiteImagesPanel } from "@grandline/ui/site-images";
+import { DeleteIncompleteListingButton } from "@grandline/ui/delete-listing";
+import { apiBaseUrl } from "../lib/config";
 import { StaffApplicationEditor } from "./staff-application-editor";
 import { NotificationOperations, EnquiryInbox } from "./notification-center";
 import { OperatorControls } from "./operator-controls";
@@ -23,7 +26,7 @@ export function StaffApplications() {
         <AuthSession>
           {(session) =>
             session.staff ? (
-              <><NotificationOperations session={session} /><EnquiryInbox session={session} product="mobility" staff /><StaffQueue session={session} /></>
+              <><details className="review-panel"><summary className="text-action">Site images</summary><SiteImagesPanel baseUrl={apiBaseUrl} app="mobility" getToken={session.getToken} /></details><NotificationOperations session={session} /><EnquiryInbox session={session} product="mobility" staff /><StaffQueue session={session} /></>
             ) : (
               <p>
                 Staff access requires the active Clerk organization’s admin
@@ -206,6 +209,10 @@ function StaffQueue({ session }: { session: Session }) {
           )}
           <article className="review-panel">
             <h2>{String(selected.payload["name"] || "Application details")}</h2>
+            {selected.status !== "approved" && !selected.publication && (
+              <DeleteIncompleteListingButton baseUrl={apiBaseUrl} kind="mobility" id={selected.id} reference={selected.slug ?? selected.id} title={String(selected.payload["name"] || selected.slug || selected.id)} getToken={session.getToken}
+                onDeleted={() => { setSelected(null); void load(); }} />
+            )}
             <dl className="facts">
               {Object.entries(selected.payload)
                 .filter(([key]) => key !== "offerings")

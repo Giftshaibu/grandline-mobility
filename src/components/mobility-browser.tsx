@@ -49,7 +49,7 @@ export function MobilityBrowser({
     <>
       <div className="browse-hero">
         <MarketplaceHero
-          image={kind === "hire" ? "road" : "truck"}
+          slot={`${kind}-hero`}
           title={path.title}
           description={path.description}
         />

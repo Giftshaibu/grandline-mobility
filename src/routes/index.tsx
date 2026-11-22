@@ -7,7 +7,7 @@ export const Route = createFileRoute("/")({ component: Home });
 function Home() {
   return (
     <>
-      <MarketplaceHero
+      <MarketplaceHero slot="home-hero"
         title="The right transport. For every journey."
         description="Explore vehicle hire, heavy-duty equipment and transport across Malawi. Start with what you need to move."
       >

@@ -58,6 +58,7 @@ export const mediaSchema = z.object({
   status: z.enum(["pending", "uploaded", "retired"]),
 });
 export const applicationSchema = z.object({
+  slug: z.string().optional(),
   publication: z
     .object({
       published: z.boolean(),
