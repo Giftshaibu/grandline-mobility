@@ -1,5 +1,5 @@
 import { SiteImagesPanel } from "@grandline/ui/site-images";
-import { DeleteIncompleteListingButton } from "@grandline/ui/delete-listing";
+import { DeleteListingButton } from "@grandline/ui/delete-listing";
 import { apiBaseUrl } from "../lib/config";
 import { StaffApplicationEditor } from "./staff-application-editor";
 import { NotificationOperations, EnquiryInbox } from "./notification-center";
@@ -181,6 +181,7 @@ function StaffQueue({ session }: { session: Session }) {
                 >
                   Review application
                 </button>
+                <DeleteListingButton baseUrl={apiBaseUrl} kind="mobility" id={application.id} reference={application.slug ?? application.id} title={String(application.payload["name"] || application.slug || application.id)} getToken={session.getToken} onDeleted={() => { setSelected(null); void load(); }} />
               </div>
             </article>
           ))}
@@ -209,8 +210,8 @@ function StaffQueue({ session }: { session: Session }) {
           )}
           <article className="review-panel">
             <h2>{String(selected.payload["name"] || "Application details")}</h2>
-            {selected.status !== "approved" && !selected.publication && (
-              <DeleteIncompleteListingButton baseUrl={apiBaseUrl} kind="mobility" id={selected.id} reference={selected.slug ?? selected.id} title={String(selected.payload["name"] || selected.slug || selected.id)} getToken={session.getToken}
+            {(
+              <DeleteListingButton baseUrl={apiBaseUrl} kind="mobility" id={selected.id} reference={selected.slug ?? selected.id} title={String(selected.payload["name"] || selected.slug || selected.id)} getToken={session.getToken}
                 onDeleted={() => { setSelected(null); void load(); }} />
             )}
             <dl className="facts">
