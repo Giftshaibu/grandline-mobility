@@ -1,0 +1,202 @@
+[
+  {
+    "app": "services",
+    "width": 1440,
+    "screen": "overview",
+    "overflow": false
+  },
+  {
+    "app": "services",
+    "width": 1440,
+    "screen": "providers",
+    "overflow": false
+  },
+  {
+    "app": "services",
+    "width": 1440,
+    "screen": "provider-detail",
+    "overflow": false
+  },
+  {
+    "app": "services",
+    "width": 1440,
+    "screen": "enquiries",
+    "overflow": false
+  },
+  {
+    "app": "services",
+    "width": 1024,
+    "screen": "overview",
+    "overflow": false
+  },
+  {
+    "app": "services",
+    "width": 1024,
+    "screen": "providers",
+    "overflow": false
+  },
+  {
+    "app": "services",
+    "width": 1024,
+    "screen": "provider-detail",
+    "overflow": false
+  },
+  {
+    "app": "services",
+    "width": 1024,
+    "screen": "enquiries",
+    "overflow": false
+  },
+  {
+    "app": "services",
+    "width": 768,
+    "screen": "overview",
+    "overflow": false
+  },
+  {
+    "app": "services",
+    "width": 768,
+    "screen": "providers",
+    "overflow": false
+  },
+  {
+    "app": "services",
+    "width": 768,
+    "screen": "provider-detail",
+    "overflow": false
+  },
+  {
+    "app": "services",
+    "width": 768,
+    "screen": "enquiries",
+    "overflow": false
+  },
+  {
+    "app": "services",
+    "width": 390,
+    "screen": "overview",
+    "overflow": false
+  },
+  {
+    "app": "services",
+    "width": 390,
+    "screen": "providers",
+    "overflow": false
+  },
+  {
+    "app": "services",
+    "width": 390,
+    "screen": "provider-detail",
+    "overflow": false
+  },
+  {
+    "app": "services",
+    "width": 390,
+    "screen": "enquiries",
+    "overflow": false
+  },
+  {
+    "app": "services",
+    "mobileMenuEscapeFocusAndNavigation": true
+  },
+  {
+    "app": "mobility",
+    "width": 1440,
+    "screen": "overview",
+    "overflow": false
+  },
+  {
+    "app": "mobility",
+    "width": 1440,
+    "screen": "providers",
+    "overflow": false
+  },
+  {
+    "app": "mobility",
+    "width": 1440,
+    "screen": "provider-detail",
+    "overflow": false
+  },
+  {
+    "app": "mobility",
+    "width": 1440,
+    "screen": "enquiries",
+    "overflow": false
+  },
+  {
+    "app": "mobility",
+    "width": 1024,
+    "screen": "overview",
+    "overflow": false
+  },
+  {
+    "app": "mobility",
+    "width": 1024,
+    "screen": "providers",
+    "overflow": false
+  },
+  {
+    "app": "mobility",
+    "width": 1024,
+    "screen": "provider-detail",
+    "overflow": false
+  },
+  {
+    "app": "mobility",
+    "width": 1024,
+    "screen": "enquiries",
+    "overflow": false
+  },
+  {
+    "app": "mobility",
+    "width": 768,
+    "screen": "overview",
+    "overflow": false
+  },
+  {
+    "app": "mobility",
+    "width": 768,
+    "screen": "providers",
+    "overflow": false
+  },
+  {
+    "app": "mobility",
+    "width": 768,
+    "screen": "provider-detail",
+    "overflow": false
+  },
+  {
+    "app": "mobility",
+    "width": 768,
+    "screen": "enquiries",
+    "overflow": false
+  },
+  {
+    "app": "mobility",
+    "width": 390,
+    "screen": "overview",
+    "overflow": false
+  },
+  {
+    "app": "mobility",
+    "width": 390,
+    "screen": "providers",
+    "overflow": false
+  },
+  {
+    "app": "mobility",
+    "width": 390,
+    "screen": "provider-detail",
+    "overflow": false
+  },
+  {
+    "app": "mobility",
+    "width": 390,
+    "screen": "enquiries",
+    "overflow": false
+  },
+  {
+    "app": "mobility",
+    "mobileMenuEscapeFocusAndNavigation": true
+  }
+]

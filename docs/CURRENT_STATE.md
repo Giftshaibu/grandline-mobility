@@ -28,3 +28,12 @@ The authorized image-pipeline release is deployed on Namecheap for the API, Auto
 ## Upload session renewal - 30 November 2026
 
 Corrected a frozen Clerk-token bug: upload actions had captured one JWT before preparation/transfer and reused it after expiry. Shared UI 0.9.3 now obtains a current token immediately before every protected upload API request and retries one 401 with skipCache=true. Owner vehicle/part batches, Services/Mobility save flows, staff photo controls and site-image controls use token providers. Supabase signed uploads still receive no Clerk token. Permanent 401/403 failures retain authorization; completed attachments are preserved. See Auto Hub docs/UPLOAD_SESSION_FIX.md for verification and release details.
+
+
+## Staff dashboard redesign — 30 November 2026
+
+Objective: frontend-only Mobility staff redesign using Auto Hub's authenticated shell reference. Complete locally on codex/unified-live-submissions; code checkpoint c7c712d. Overview, bounded enquiries, provider review/details and Settings are separated with validated URL state. Mobility also preserves /staff-rides and all existing coordination actions. No backend, production data, identity, hosting, push or deployment changes.
+
+Verification: full suites Services 88/88 and Mobility 93/93; focused workflows, typechecks/lint and Node-preset builds pass. Synthetic local desktop/mobile screenshots and navigation checks are recorded in docs/DASHBOARD_VERIFICATION.md and docs/dashboard-screenshots/README.md. Authenticated Auto Hub screenshots and real signed-in staff mutation checks remain unverified. Unsupported backend features are omitted rather than simulated.
+
+Working set: staff-applications, staff-shell, staff-navigation, staff-inbox, staff-search, existing notification operations; Mobility staff-rides and compatible route. Existing authentication gains only a scoped cache identifier. Preserve the unrelated deployment changes already present. Next action: review local screenshots/commits; request separate authorization before any push or deployment.

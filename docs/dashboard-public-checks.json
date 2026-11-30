@@ -1,0 +1,114 @@
+[
+  {
+    "app": "services",
+    "width": 1440,
+    "path": "/",
+    "http": 200,
+    "overflow": false
+  },
+  {
+    "app": "services",
+    "width": 1440,
+    "path": "/shops",
+    "http": 200,
+    "overflow": false
+  },
+  {
+    "app": "services",
+    "width": 1440,
+    "path": "/list-your-business",
+    "http": 200,
+    "overflow": false
+  },
+  {
+    "app": "services",
+    "width": 1440,
+    "path": "/staff",
+    "http": 200,
+    "overflow": false
+  },
+  {
+    "app": "services",
+    "width": 390,
+    "path": "/",
+    "http": 200,
+    "overflow": false
+  },
+  {
+    "app": "services",
+    "width": 390,
+    "path": "/shops",
+    "http": 200,
+    "overflow": false
+  },
+  {
+    "app": "services",
+    "width": 390,
+    "path": "/list-your-business",
+    "http": 200,
+    "overflow": false
+  },
+  {
+    "app": "services",
+    "width": 390,
+    "path": "/staff",
+    "http": 200,
+    "overflow": false
+  },
+  {
+    "app": "mobility",
+    "width": 1440,
+    "path": "/",
+    "http": 200,
+    "overflow": false
+  },
+  {
+    "app": "mobility",
+    "width": 1440,
+    "path": "/hire",
+    "http": 200,
+    "overflow": false
+  },
+  {
+    "app": "mobility",
+    "width": 1440,
+    "path": "/list",
+    "http": 200,
+    "overflow": false
+  },
+  {
+    "app": "mobility",
+    "width": 1440,
+    "path": "/staff",
+    "http": 200,
+    "overflow": false
+  },
+  {
+    "app": "mobility",
+    "width": 390,
+    "path": "/",
+    "http": 200,
+    "overflow": false
+  },
+  {
+    "app": "mobility",
+    "width": 390,
+    "path": "/hire",
+    "http": 200,
+    "overflow": false
+  },
+  {
+    "app": "mobility",
+    "width": 390,
+    "path": "/list",
+    "http": 200,
+    "overflow": false
+  },
+  {
+    "app": "mobility",
+    "width": 390,
+    "path": "/staff",
+    "http": 200,
+    "overflow": false
+  }
+]
