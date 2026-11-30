@@ -4,10 +4,20 @@ export function useStaffNavigation() {
   const search = parseStaffSearch(useSearch({ strict: false }));
   const navigate = useNavigate();
   function update(patch: Partial<StaffSearch>) {
-    void navigate({ to: "/staff", search: (previous) => parseStaffSearch({ ...previous, ...patch }) });
+    void navigate({
+      to: "/staff",
+      search: (previous) => parseStaffSearch({ ...previous, ...patch }),
+    });
   }
   function section(section: StaffSearch["section"]) {
-    update({ section, record: undefined, cursor: undefined, status: undefined, q: undefined, view: "enquiries" });
+    update({
+      section,
+      record: undefined,
+      cursor: undefined,
+      status: undefined,
+      q: undefined,
+      view: "enquiries",
+    });
   }
   return { search, update, section };
 }

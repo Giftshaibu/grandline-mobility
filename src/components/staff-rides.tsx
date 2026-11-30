@@ -16,7 +16,13 @@ export function Operations({ session }: { session: Session }) {
   const [busy, setBusy] = useState(false);
   const [reason, setReason] = useState("");
   const [draft, setDraft] = useState(search.q ?? "");
-  useBlocker({ shouldBlockFn: () => busy || (Boolean(reason.trim()) && !window.confirm("Leave this request and discard the unsaved action?")), enableBeforeUnload: busy || Boolean(reason.trim()) });
+  useBlocker({
+    shouldBlockFn: () =>
+      busy ||
+      (Boolean(reason.trim()) &&
+        !window.confirm("Leave this request and discard the unsaved action?")),
+    enableBeforeUnload: busy || Boolean(reason.trim()),
+  });
   const detailKey = ["staff-ride", session.scope, search.record];
   const queue = useQuery({
     queryKey: ["staff-rides", session.scope, status, search.cursor],
