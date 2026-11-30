@@ -1,84 +1,95 @@
+import { useBlocker } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { AuthSession, type Session } from "./auth-session";
-import { liveRides } from "../lib/config";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import type { Session } from "./auth-session";
 import { businessRequest } from "../lib/business-api";
 import { ridePage, rideResponse, malawiTime, type Ride } from "../lib/ride-api";
 import { StaffRideAssignment } from "./staff-ride-assignment";
-export function StaffRides() {
-  return (
-    <section className="wrap section">
-      <h1>Ride coordination</h1>
-      <p>
-        Staff confirms availability, quotes fares and assigns approved drivers
-        and vehicles. Trip payments stay offline.
-      </p>
-      <p>
-        <a href="/staff">Application and operator review</a>
-      </p>
-      {liveRides ? (
-        <AuthSession>
-          {(session) =>
-            session.staff ? (
-              <Operations session={session} />
-            ) : (
-              <p>Active organization admin access is required.</p>
-            )
-          }
-        </AuthSession>
-      ) : (
-        <p>Ride operations are not enabled on this deployment.</p>
-      )}
-    </section>
-  );
-}
-function Operations({ session }: { session: Session }) {
-  const [items, setItems] = useState<Ride[]>([]),
-    [cursor, setCursor] = useState<string | null>(null),
-    [selected, setSelected] = useState<Ride | null>(null);
-  const [status, setStatus] = useState("requested"),
-    [message, setMessage] = useState(""),
-    [busy, setBusy] = useState(false),
-    [ready, setReady] = useState(false);
+import { rideStatuses, staffLabel } from "../lib/staff-search";
+import { useStaffNavigation } from "./staff-navigation";
+export function Operations({ session }: { session: Session }) {
+  const { search, update } = useStaffNavigation();
+  const client = useQueryClient();
+  const status =
+    rideStatuses.find((value) => value === search.status) ?? "requested";
+  const [message, setMessage] = useState("");
+  const [busy, setBusy] = useState(false);
   const [reason, setReason] = useState("");
+  const [draft, setDraft] = useState(search.q ?? "");
+  useBlocker({ shouldBlockFn: () => busy || (Boolean(reason.trim()) && !window.confirm("Leave this request and discard the unsaved action?")), enableBeforeUnload: busy || Boolean(reason.trim()) });
+  const detailKey = ["staff-ride", session.scope, search.record];
+  const queue = useQuery({
+    queryKey: ["staff-rides", session.scope, status, search.cursor],
+    queryFn: () =>
+      businessRequest(
+        `/staff/rides?status=${status}${search.cursor ? `&cursor=${encodeURIComponent(search.cursor)}` : ""}`,
+        ridePage,
+        session.getToken,
+      ),
+    retry: false,
+    refetchOnWindowFocus: false,
+    gcTime: 0,
+  });
+  const detail = useQuery({
+    queryKey: detailKey,
+    queryFn: () =>
+      businessRequest(
+        `/staff/rides/${search.record}`,
+        rideResponse,
+        session.getToken,
+      ),
+    enabled: Boolean(search.record),
+    retry: false,
+    refetchOnWindowFocus: false,
+    gcTime: 0,
+  });
+  const selected = detail.isError ? null : (detail.data?.ride ?? null);
+  const ready = !detail.isFetching;
+  const items =
+    queue.data?.items.filter((ride) =>
+      [
+        ride.id,
+        ride.contactName,
+        ride.phone,
+        ride.pickup.address,
+        ride.destination.address,
+        ride.assignment?.vehicleLabel,
+        ride.assignment?.driverName,
+      ]
+        .join(" ")
+        .toLowerCase()
+        .includes((search.q ?? "").toLowerCase()),
+    ) ?? [];
+  function setSelected(ride: Ride) {
+    client.setQueryData(detailKey, { ride });
+  }
   async function token() {
-    const value = await session.getToken();
+    const value = await session.getToken({ skipCache: true });
     if (!value) throw new Error("Sign in again.");
     return value;
   }
-  async function load(next?: string) {
-    setBusy(true);
-    setMessage("");
-    try {
-      const page = await businessRequest(
-        `/staff/rides?status=${status}${next ? `&cursor=${next}` : ""}`,
-        ridePage,
-        await token(),
-      );
-      setItems((current) => (next ? [...current, ...page.items] : page.items));
-      setCursor(page.nextCursor);
-    } catch (error) {
-      setMessage(error instanceof Error ? error.message : "Queue unavailable.");
-    } finally {
-      setBusy(false);
-    }
-  }
   useEffect(() => {
-    setReady(true);
-    void load();
-  }, [status]);
+    setReason("");
+    setMessage("");
+  }, [search.record]);
+  useEffect(() => {
+    setDraft(search.q ?? "");
+  }, [search.q]);
   async function act(action: string, body: Record<string, unknown>) {
-    if (!selected || !reason.trim()) return;
+    if (busy || !selected || !reason.trim()) return;
     setBusy(true);
     setMessage("");
     try {
       const result = await businessRequest(
         `/staff/rides/${selected.id}/${action}`,
         rideResponse,
-        await token(),
+        session.getToken,
         "POST",
         { ...body, expectedVersion: selected.version, reason },
       );
       setSelected(result.ride);
+      await queue.refetch();
+      setReason("");
       setMessage("Saved. The current request state is shown below.");
     } catch (error) {
       setMessage(
@@ -94,80 +105,183 @@ function Operations({ session }: { session: Session }) {
     !!selected && states.includes(selected.status);
   return (
     <>
-      <fieldset disabled={!ready || busy}>
-        <label>
-          Request status
-          <select
-            value={status}
-            onChange={(event) => {
-              setStatus(event.target.value);
-              setSelected(null);
+      {!search.record && (
+        <section className="staff-panel">
+          <h2>Ride coordination</h2>
+          <p className="staff-muted">
+            Bike and taxi requests use manual availability checks, quotes and
+            assignments. Payments stay offline.
+          </p>
+          <form
+            className="staff-toolbar"
+            onSubmit={(event) => {
+              event.preventDefault();
+              update({ q: draft || undefined });
             }}
           >
-            {[
-              "requested",
-              "availability-check",
-              "quoted",
-              "accepted",
-              "assigned",
-              "in-progress",
-              "completed",
-              "cancelled",
-            ].map((value) => (
-              <option key={value}>{value}</option>
-            ))}
-          </select>
-        </label>
-        <button
-          type="button"
-          className="button secondary"
-          onClick={() => void load()}
-        >
-          Refresh queue
-        </button>
-      </fieldset>
-      <div className="ride-request-list">
-        {items.map((ride) => (
-          <article key={ride.id}>
-            <h2>
-              {ride.pickup.address} → {ride.destination.address}
-            </h2>
-            <p>
-              {ride.kind} · {ride.status} ·{" "}
-              {ride.scheduledAt
-                ? malawiTime(ride.scheduledAt)
-                : "Now requested"}
-            </p>
+            <label>
+              Request status
+              <select
+                value={status}
+                onChange={(event) =>
+                  update({
+                    status: event.target.value as typeof status,
+                    cursor: undefined,
+                    q: undefined,
+                  })
+                }
+              >
+                {rideStatuses.map((value) => (
+                  <option key={value} value={value}>
+                    {staffLabel(value)}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Search this page
+              <input
+                value={draft}
+                maxLength={120}
+                placeholder="Reference, customer or route"
+                onChange={(event) => setDraft(event.target.value)}
+              />
+            </label>
+            <button className="button secondary" type="submit">
+              Search
+            </button>
             <button
               type="button"
               className="button secondary"
-              onClick={() => {
-                setSelected(ride);
-                setReason("");
-              }}
+              disabled={queue.isFetching}
+              onClick={() => void queue.refetch()}
             >
-              Open request
+              Refresh requests
             </button>
-          </article>
-        ))}
-      </div>
-      {cursor && (
-        <button
-          type="button"
-          className="button secondary"
-          disabled={busy}
-          onClick={() => void load(cursor)}
-        >
-          Load more requests
-        </button>
+          </form>
+          {queue.isPending && <p role="status">Loading ride requests…</p>}
+          {queue.isError && (
+            <div role="alert">
+              <p>Ride requests could not load. {queue.error.message}</p>
+              <button
+                className="button secondary"
+                onClick={() => void queue.refetch()}
+              >
+                Retry requests
+              </button>
+            </div>
+          )}
+          {queue.data && !queue.isError && (
+            <>
+              {!items.length && (
+                <p>
+                  {search.q
+                    ? "No matching requests on this page."
+                    : "No requests in this queue."}
+                </p>
+              )}
+              <ul className="staff-list">
+                {items.map((ride) => (
+                  <li className="staff-row" key={ride.id}>
+                    <div>
+                      <h3>
+                        {ride.pickup.address} → {ride.destination.address}
+                      </h3>
+                      <p>
+                        {ride.contactName} · {staffLabel(ride.kind)} ·{" "}
+                        {ride.scheduledAt
+                          ? malawiTime(ride.scheduledAt)
+                          : "Requested for now"}
+                      </p>
+                      <p className="staff-reference">{ride.id}</p>
+                      <span className="staff-status">
+                        {staffLabel(ride.status)}
+                      </span>
+                    </div>
+                    <button
+                      className="button secondary"
+                      onClick={() => update({ record: ride.id })}
+                    >
+                      Review request
+                    </button>
+                  </li>
+                ))}
+              </ul>
+              <div className="staff-toolbar">
+                {search.cursor && (
+                  <button
+                    className="button secondary"
+                    onClick={() => update({ cursor: undefined })}
+                  >
+                    First page
+                  </button>
+                )}
+                {queue.data.nextCursor && (
+                  <button
+                    className="button secondary"
+                    onClick={() =>
+                      update({ cursor: queue.data.nextCursor ?? undefined })
+                    }
+                  >
+                    Next page
+                  </button>
+                )}
+              </div>
+            </>
+          )}
+        </section>
       )}
-      {!busy && !message && !items.length && <p>No requests in this queue.</p>}
+      {search.record && (
+        <>
+          <button
+            className="button secondary"
+            onClick={() => update({ record: undefined })}
+          >
+            Back to ride requests
+          </button>
+          {detail.isPending && <p role="status">Loading request details…</p>}
+          {detail.isError && (
+            <div role="alert">
+              <p>
+                This request could not load or is no longer accessible.{" "}
+                {detail.error.message}
+              </p>
+              <button
+                className="button secondary"
+                onClick={() => void detail.refetch()}
+              >
+                Retry request details
+              </button>
+            </div>
+          )}
+        </>
+      )}
       {selected && (
         <section className="review-panel">
           <h2>
             {selected.kind} request · {selected.status}
           </h2>
-          <p>{selected.id}</p>
+          <p className="staff-reference">{selected.id}</p>
+          <span className="staff-status">{staffLabel(selected.status)}</span>
+          {selected.assignment && (
+            <section>
+              <h3>Confirmed assignment</h3>
+              <p>
+                {selected.assignment.vehicleLabel} ·{" "}
+                {selected.assignment.registration}
+              </p>
+              <p>
+                {selected.assignment.driverName} ·{" "}
+                <a href={`tel:${selected.assignment.driverPhone}`}>
+                  {selected.assignment.driverPhone}
+                </a>
+              </p>
+              <p>
+                {malawiTime(selected.assignment.startsAt)} –{" "}
+                {malawiTime(selected.assignment.endsAt)}
+              </p>
+            </section>
+          )}
           <p>
             {selected.contactName} ·{" "}
             <a href={`tel:${selected.phone}`}>{selected.phone}</a>
@@ -199,7 +313,7 @@ function Operations({ session }: { session: Session }) {
                       await businessRequest(
                         `/staff/rides/${selected.id}`,
                         rideResponse,
-                        await token(),
+                        session.getToken,
                       )
                     ).ride,
                   );
@@ -312,13 +426,30 @@ function Operations({ session }: { session: Session }) {
                 type="button"
                 className="button secondary"
                 disabled={!reason.trim()}
-                onClick={() => void act("status", { status: "cancelled" })}
+                onClick={() => {
+                  if (
+                    window.confirm(
+                      "Cancel this request? The reason will be recorded.",
+                    )
+                  )
+                    void act("status", { status: "cancelled" });
+                }}
               >
                 Record cancellation
               </button>
             )}
           </fieldset>
         </section>
+      )}
+      {selected && (
+        <details>
+          <summary>Request activity</summary>
+          {selected.events.map((event, index) => (
+            <p key={index}>
+              {staffLabel(event.action)} · {malawiTime(event.createdAt)}
+            </p>
+          ))}
+        </details>
       )}
       {message && <p role="status">{message}</p>}
     </>

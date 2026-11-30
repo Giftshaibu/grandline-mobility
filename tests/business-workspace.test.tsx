@@ -15,6 +15,7 @@ vi.mock("../src/lib/business-api", async (importOriginal) => ({
 }));
 import { businessRequest, ApiError } from "../src/lib/business-api";
 import { BusinessBillingPanel } from "../src/components/business-billing-panel";
+import { renderStaff } from "./staff-test-router";
 import { StaffApplications } from "../src/components/staff-applications";
 const request = vi.mocked(businessRequest);
 const id = "12345678-1234-4234-8234-123456789012";
@@ -143,16 +144,23 @@ describe("business billing and staff controls", () => {
         },
       };
     });
-    render(<StaffApplications />);
-    fireEvent.click(await screen.findByText("Review application"));
-    fireEvent.change(screen.getByLabelText("Decision / publication reason"), {
-      target: { value: "Profile details checked" },
-    });
+    renderStaff(<StaffApplications />);
+    fireEvent.click(await screen.findByText("Review provider"));
+    fireEvent.change(
+      await screen.findByLabelText("Decision / publication reason"),
+      {
+        target: { value: "Profile details checked" },
+      },
+    );
     fireEvent.click(screen.getByText("Approve application"));
     await screen.findByText("Publish after payment checks");
     expect(
       request.mock.calls.some((call) => call[0].endsWith("/publish")),
     ).toBe(false);
+    fireEvent.change(
+      await screen.findByLabelText("Decision / publication reason"),
+      { target: { value: "Payment checked" } },
+    );
     fireEvent.click(screen.getByText("Publish after payment checks"));
     await screen.findByText("Staff must verify payment before publication.");
     expect(

@@ -132,7 +132,7 @@ export function NotificationOperations({ session }: { session: Session }) {
         await businessRequest(
           "/staff/notifications/overview",
           overview,
-          (await session.getToken()) ?? "",
+          session.getToken,
         ),
       );
       setMessage("");
@@ -148,7 +148,7 @@ export function NotificationOperations({ session }: { session: Session }) {
       await businessRequest(
         `/staff/notifications/${id}/retry`,
         z.object({ queued: z.literal(true) }),
-        (await session.getToken()) ?? "",
+        session.getToken,
         "POST",
         { reason: reason.trim() },
       );
@@ -249,7 +249,7 @@ export function EnquiryInbox({
         await businessRequest(
           `/${staff ? "staff" : "me"}/product-enquiries?product=${product}&direction=${direction}`,
           enquiryPage,
-          (await session.getToken()) ?? "",
+          session.getToken,
         ),
       );
     } catch {
