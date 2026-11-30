@@ -1,3 +1,7 @@
+import {
+  authenticatedFetch,
+  type TokenSource,
+} from "@grandline/ui/auth-request";
 import { PhotoUploadError, retryDelay } from "@grandline/ui/photo-upload";
 import { z } from "zod";
 import { apiBaseUrl } from "./config";
@@ -14,21 +18,24 @@ export class ApiError extends PhotoUploadError {
 export async function businessRequest<T>(
   path: string,
   schema: z.ZodType<T, z.ZodTypeDef, unknown>,
-  token: string,
+  token: TokenSource,
   method = "GET",
   body?: unknown,
 ): Promise<T> {
-  if (!apiBaseUrl || !token.trim())
+  if (!apiBaseUrl || (typeof token === "string" && !token.trim()))
     throw new Error("Sign in before using business controls.");
-  const response = await fetch(`${apiBaseUrl}/api/v1${path}`, {
-    method,
-    headers: {
-      authorization: `Bearer ${token}`,
-      ...(body === undefined ? {} : { "content-type": "application/json" }),
+  const response = await authenticatedFetch(
+    `${apiBaseUrl}/api/v1${path}`,
+    {
+      method,
+      headers: {
+        ...(body === undefined ? {} : { "content-type": "application/json" }),
+      },
+      ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+      cache: "no-store",
     },
-    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
-    cache: "no-store",
-  });
+    token,
+  );
   if (!response.ok) {
     const result = (await response.json().catch(() => null)) as {
       error?: { code?: string; message?: string };
@@ -146,4 +153,3 @@ export const billingSchema = z.object({
   }),
 });
 export type Billing = z.infer<typeof billingSchema>;
-

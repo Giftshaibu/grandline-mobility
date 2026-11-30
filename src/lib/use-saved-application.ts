@@ -1,3 +1,4 @@
+import type { TokenSource } from "@grandline/ui/auth-request";
 import type { PhotoProgress } from "@grandline/ui/photo-upload";
 import { flushSync } from "react-dom";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
@@ -63,7 +64,13 @@ export function useSavedApplication(
     if (id && /^[0-9a-f-]{36}$/i.test(id)) setSelected(id);
   }, []);
   useEffect(() => {
-    if (!selected || requestedResume.current || new URLSearchParams(window.location.search).get("application") !== selected) return;
+    if (
+      !selected ||
+      requestedResume.current ||
+      new URLSearchParams(window.location.search).get("application") !==
+        selected
+    )
+      return;
     requestedResume.current = true;
     void execute(resume);
   }, [selected]);
@@ -72,14 +79,15 @@ export function useSavedApplication(
   }, [failed, message]);
   const editable =
     !application || ["draft", "changes_requested"].includes(application.status);
-  async function execute(work: (token: string) => Promise<void>) {
+  async function execute(work: (token: TokenSource) => Promise<void>) {
     if (!active.current) return;
     setBusy(true);
     setFailed(false);
     setMessage("");
     try {
-      const token = await session.getToken();
-      if (!token) throw new Error("Your session expired. Sign in again.");
+      const token = session.getToken;
+      if (!(await token()))
+        throw new Error("Your session expired. Sign in again.");
       await work(token);
     } catch (error) {
       if (!active.current) return;
@@ -91,7 +99,7 @@ export function useSavedApplication(
       if (active.current) setBusy(false);
     }
   }
-  async function load(token: string) {
+  async function load(token: TokenSource) {
     await businessRequest("/users/me", z.unknown(), token, "PUT");
     const result = await businessRequest("/businesses", businessPage, token);
     setBusinesses(result.items);
@@ -101,7 +109,7 @@ export function useSavedApplication(
         : "Choose a business, or save as a new business.",
     );
   }
-  async function resume(token: string) {
+  async function resume(token: TokenSource) {
     if (!selected) throw new Error("Choose a saved application.");
     const row = (
       await businessRequest(
@@ -122,13 +130,31 @@ export function useSavedApplication(
       "Saved application loaded. Local changes are not saved automatically.",
     );
   }
-  async function retryPhoto(token: string, file: File) {
-    if (!application) throw new Error("Save your listing before retrying photos.");
-    await saveApplicationPhotos(application.id, files, slots.current, token, undefined, setPhotoProgress, [file]);
-    const remaining = files.filter((item) => !slots.current.get(item)?.uploaded);
-    if (remaining.length) setPhotoProgress({phase:"failed",percentage:0,current:files.length-remaining.length,total:files.length,filename:remaining.map((item)=>item.name).join(", ")});
+  async function retryPhoto(token: TokenSource, file: File) {
+    if (!application)
+      throw new Error("Save your listing before retrying photos.");
+    await saveApplicationPhotos(
+      application.id,
+      files,
+      slots.current,
+      token,
+      undefined,
+      setPhotoProgress,
+      [file],
+    );
+    const remaining = files.filter(
+      (item) => !slots.current.get(item)?.uploaded,
+    );
+    if (remaining.length)
+      setPhotoProgress({
+        phase: "failed",
+        percentage: 0,
+        current: files.length - remaining.length,
+        total: files.length,
+        filename: remaining.map((item) => item.name).join(", "),
+      });
   }
-  async function save(token: string) {
+  async function save(token: TokenSource) {
     const invalid = validateApplicationPhotos(files);
     if (invalid) throw new Error(invalid);
     let current = application;
@@ -205,7 +231,14 @@ export function useSavedApplication(
       setApplication(current);
     }
     try {
-      await saveApplicationPhotos(current.id, files, slots.current, token, undefined, setPhotoProgress);
+      await saveApplicationPhotos(
+        current.id,
+        files,
+        slots.current,
+        token,
+        undefined,
+        setPhotoProgress,
+      );
     } catch (error) {
       try {
         setApplication(
@@ -235,7 +268,7 @@ export function useSavedApplication(
     );
     return current;
   }
-  async function submit(token: string) {
+  async function submit(token: TokenSource) {
     for (let step = 0; step < 5; step++) {
       const errors = mobilityErrors(draft, step);
       if (Object.keys(errors).length) throw new Error(Object.values(errors)[0]);
@@ -263,7 +296,7 @@ export function useSavedApplication(
     );
   }
 
-  async function removeSavedPhoto(token: string, id: string) {
+  async function removeSavedPhoto(token: TokenSource, id: string) {
     if (!application) return;
     await businessRequest(
       `/mobility/applications/${application.id}/media/${id}`,
@@ -286,7 +319,7 @@ export function useSavedApplication(
       "Saved photo removed. Remove its local preview too before saving again.",
     );
   }
-  async function startRevision(token: string) {
+  async function startRevision(token: TokenSource) {
     if (!application) return;
     setApplication(
       (
@@ -330,4 +363,3 @@ export function useSavedApplication(
     startRevision,
   };
 }
-

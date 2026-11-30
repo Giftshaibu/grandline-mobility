@@ -188,3 +188,17 @@ it("retries one selected file without retiring or retrying other failed slots", 
   expect(request).toHaveBeenCalledTimes(1);
   expect(request.mock.calls[0]?.[0]).toContain(`/media/${otherId}/complete`);
 });
+
+it("renews API authentication between reservation and slow upload completion",async()=>{
+  const photo=file();let clock=0;const seen:string[]=[];
+  const getToken=async()=>clock<60000?"initial-token":"renewed-token";
+  request.mockImplementation(async(path,_schema,source)=>{
+    const token=typeof source==="function"?await source():source;seen.push(token!);
+    if(path.endsWith("/media"))return {media:{id},upload:{url:"https://storage.example.test/signed"}};
+    if(token!=="renewed-token")throw new ApiError(401,"UNAUTHENTICATED","expired token");
+    return {};
+  });
+  vi.spyOn(globalThis,"fetch").mockImplementation(async()=>{clock=90000;return new Response("{}");});
+  const slots=new Map<File,PhotoSlot>();await saveApplicationPhotos(id,[photo],slots,getToken);
+  expect(seen).toEqual(["initial-token","renewed-token"]);expect(slots.get(photo)?.uploaded).toBe(true);
+});

@@ -1,10 +1,11 @@
+import type { TokenGetter } from "@grandline/ui/auth-request";
 import { useAuth } from "@clerk/tanstack-react-start";
 import { Fragment, type ReactNode } from "react";
 import { clerkKey } from "../lib/config";
 import { AccountControl } from "./auth";
 export type Session = {
   staff: boolean;
-  getToken: () => Promise<string | null>;
+  getToken: TokenGetter;
 };
 function SignedInSession({
   children,
@@ -24,7 +25,7 @@ function SignedInSession({
     <Fragment key={`${userId}:${orgId ?? "personal"}`}>
       {children({
         staff: has?.({ role: "org:admin" }) ?? false,
-        getToken: () => getToken(),
+        getToken,
       })}
     </Fragment>
   );

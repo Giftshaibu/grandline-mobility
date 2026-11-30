@@ -1,3 +1,4 @@
+import type { TokenSource } from "@grandline/ui/auth-request";
 import { z } from "zod";
 import { ApiError, businessRequest, uploadResponse } from "./business-api";
 import {
@@ -10,7 +11,7 @@ export async function saveApplicationPhotos(
   id: string,
   files: File[],
   slots: Map<File, PhotoSlot>,
-  token: string,
+  token: TokenSource,
   base = `/mobility/applications/${id}`,
   report?: (progress: PhotoProgress) => void,
   only?: File[],
