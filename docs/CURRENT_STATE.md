@@ -18,3 +18,8 @@ Branch: codex/unified-live-submissions. Checkpoint commit: Git HEAD.
 ## Image pipeline - local implementation, 30 November 2026
 
 Shared UI 0.9.2 adds bounded worker preparation, sequential uploads, truthful progress, cancellation and retry controls. Backend processing remains opt-in and defaults off. No production deployment, schema, hosting or historical-media changes were made. See the image-pipeline handover and Auto Hub docs/image-upload-results.md for tests, measurements, migration order and release gates. Existing Namecheap deployment work remains separate.
+
+
+## Production release - 30 November 2026
+
+The authorized image-pipeline release is deployed on Namecheap for the API, Auto Hub, Services and Mobility. Both additive migrations are applied; IMAGE_PROCESSING_ENABLED is true on the active API worker. Supabase database/storage remain in place. Target-host Sharp conversion, a private signed upload/processing/read/cleanup test, public API checks and six desktop/mobile public-form browser checks passed. No historical media migration or database reset ran. See sibling backend docs/IMAGE_PIPELINE_RELEASE_2026-11-30.md for backup, rollback, verification limits and the active flag configuration.
