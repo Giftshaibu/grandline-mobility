@@ -7,7 +7,7 @@ import { StaffEnquiries, StaffOverview } from "./staff-inbox";
 import { StaffShell } from "./staff-shell";
 import { useStaffNavigation } from "./staff-navigation";
 import { SiteImagesPanel } from "@grandline/ui/site-images";
-import { DeleteIncompleteListingButton } from "@grandline/ui/delete-listing";
+import { DeleteListingButton } from "@grandline/ui/delete-listing";
 import { apiBaseUrl } from "../lib/config";
 import { StaffApplicationEditor } from "./staff-application-editor";
 import { NotificationOperations } from "./notification-center";
@@ -369,6 +369,21 @@ function StaffQueue({ session }: { session: Session }) {
                     >
                       Review provider
                     </button>
+                    <DeleteListingButton
+                      baseUrl={apiBaseUrl}
+                      kind="mobility"
+                      id={application.id}
+                      reference={application.slug ?? application.id}
+                      title={String(
+                        application.payload["name"] ||
+                          application.slug ||
+                          application.id,
+                      )}
+                      getToken={session.getToken}
+                      onDeleted={() => {
+                        void load();
+                      }}
+                    />
                   </li>
                 ))}
               </ul>
@@ -446,25 +461,20 @@ function StaffQueue({ session }: { session: Session }) {
               {selected.publication?.published ? "Published" : "Not published"}.
               Review approval does not confirm payment or availability.
             </p>
-            <details>
-              <summary>Manage listing</summary>
-              {selected.status !== "approved" && !selected.publication && (
-                <DeleteIncompleteListingButton
-                  baseUrl={apiBaseUrl}
-                  kind="mobility"
-                  id={selected.id}
-                  reference={selected.slug ?? selected.id}
-                  title={String(
-                    selected.payload["name"] || selected.slug || selected.id,
-                  )}
-                  getToken={session.getToken}
-                  onDeleted={() => {
-                    setSelected(null);
-                    void load();
-                  }}
-                />
+            <DeleteListingButton
+              baseUrl={apiBaseUrl}
+              kind="mobility"
+              id={selected.id}
+              reference={selected.slug ?? selected.id}
+              title={String(
+                selected.payload["name"] || selected.slug || selected.id,
               )}
-            </details>
+              getToken={session.getToken}
+              onDeleted={() => {
+                setSelected(null);
+                void load();
+              }}
+            />
             <dl className="facts">
               {Object.entries(selected.payload)
                 .filter(([key]) => key !== "offerings")

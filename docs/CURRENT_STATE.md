@@ -37,3 +37,8 @@ Objective: frontend-only Mobility staff redesign using Auto Hub's authenticated 
 Verification: full suites Services 88/88 and Mobility 93/93; focused workflows, typechecks/lint and Node-preset builds pass. Synthetic local desktop/mobile screenshots and navigation checks are recorded in docs/DASHBOARD_VERIFICATION.md and docs/dashboard-screenshots/README.md. Authenticated Auto Hub screenshots and real signed-in staff mutation checks remain unverified. Unsupported backend features are omitted rather than simulated.
 
 Working set: staff-applications, staff-shell, staff-navigation, staff-inbox, staff-search, existing notification operations; Mobility staff-rides and compatible route. Existing authentication gains only a scoped cache identifier. Preserve the unrelated deployment changes already present. Next action: review local screenshots/commits; request separate authorization before any push or deployment.
+
+
+## All-status staff deletion — 30 November 2026
+
+Implemented locally: Delete listing is visible on staff cards and details in every status, including approved/published and archived/delisted. Shared UI 0.9.4 adds explicit linked-activity confirmation, exact reference and reason; it uses the new staff-only /api/v1/staff/listings/:kind/:id endpoint. The legacy incomplete route remains restricted. Accounts, shared business profiles/billing and permanent staff audit are retained. See docs/LISTING_DELETION.md for transaction scope, tests and release order. Backend must deploy first after separate authorization; nothing was pushed, deployed or deleted in production. Preserve the unrelated deployment work.
