@@ -5,6 +5,7 @@ import { clerkKey } from "../lib/config";
 import { AccountControl } from "./auth";
 export type Session = {
   staff: boolean;
+  scope?: string;
   getToken: TokenGetter;
 };
 function SignedInSession({
@@ -24,6 +25,7 @@ function SignedInSession({
   return (
     <Fragment key={`${userId}:${orgId ?? "personal"}`}>
       {children({
+        scope: `${userId}:${orgId ?? "personal"}`,
         staff: has?.({ role: "org:admin" }) ?? false,
         getToken,
       })}
