@@ -23,3 +23,8 @@ Shared UI 0.9.2 adds bounded worker preparation, sequential uploads, truthful pr
 ## Production release - 30 November 2026
 
 The authorized image-pipeline release is deployed on Namecheap for the API, Auto Hub, Services and Mobility. Both additive migrations are applied; IMAGE_PROCESSING_ENABLED is true on the active API worker. Supabase database/storage remain in place. Target-host Sharp conversion, a private signed upload/processing/read/cleanup test, public API checks and six desktop/mobile public-form browser checks passed. No historical media migration or database reset ran. See sibling backend docs/IMAGE_PIPELINE_RELEASE_2026-11-30.md for backup, rollback, verification limits and the active flag configuration.
+
+
+## Upload session renewal - 30 November 2026
+
+Corrected a frozen Clerk-token bug: upload actions had captured one JWT before preparation/transfer and reused it after expiry. Shared UI 0.9.3 now obtains a current token immediately before every protected upload API request and retries one 401 with skipCache=true. Owner vehicle/part batches, Services/Mobility save flows, staff photo controls and site-image controls use token providers. Supabase signed uploads still receive no Clerk token. Permanent 401/403 failures retain authorization; completed attachments are preserved. See Auto Hub docs/UPLOAD_SESSION_FIX.md for verification and release details.
