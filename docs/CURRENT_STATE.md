@@ -28,3 +28,8 @@ The authorized image-pipeline release is deployed on Namecheap for the API, Auto
 ## Upload session renewal - 30 November 2026
 
 Corrected a frozen Clerk-token bug: upload actions had captured one JWT before preparation/transfer and reused it after expiry. Shared UI 0.9.3 now obtains a current token immediately before every protected upload API request and retries one 401 with skipCache=true. Owner vehicle/part batches, Services/Mobility save flows, staff photo controls and site-image controls use token providers. Supabase signed uploads still receive no Clerk token. Permanent 401/403 failures retain authorization; completed attachments are preserved. See Auto Hub docs/UPLOAD_SESSION_FIX.md for verification and release details.
+
+
+## Deletion-only release — 30 November 2026
+
+User authorized pushing/deploying only listing deletion. Production now uses shared UI 0.9.4 and the all-status staff deletion endpoint. Services/Mobility old dashboards are retained: redesigned shells/routes/styles were excluded through separate baseline release checkouts. Source checkpoints, backup/rollback and verification are in docs/LISTING_DELETION_RELEASE_2026-11-30.md. No production records were deleted during checks. Original dashboard overhaul commits remain local and must not be pushed as part of this release.
