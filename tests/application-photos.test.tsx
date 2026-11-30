@@ -13,7 +13,7 @@ import {
   photoMaximumBytes,
 } from "../src/components/application-photos";
 afterEach(() => vi.unstubAllGlobals());
-it("checks photo type, count, empty files and the 12 MB boundary", () => {
+it("checks photo type, count, empty files and the 30 MiB original boundary", () => {
   const photo = new File(["x"], "photo.jpg", { type: "image/jpeg" });
   expect(validateApplicationPhotos(Array(8).fill(photo))).toBeNull();
   expect(validateApplicationPhotos(Array(9).fill(photo))).toMatch(/eight/);
@@ -26,14 +26,14 @@ it("checks photo type, count, empty files and the 12 MB boundary", () => {
     validateApplicationPhotos([
       new File([], "empty.png", { type: "image/png" }),
     ]),
-  ).toMatch(/nonempty/);
+  ).toMatch(/non-empty/);
   Object.defineProperty(photo, "size", {
     value: photoMaximumBytes,
     configurable: true,
   });
   expect(validateApplicationPhotos([photo])).toBeNull();
   Object.defineProperty(photo, "size", { value: photoMaximumBytes + 1 });
-  expect(validateApplicationPhotos([photo])).toMatch(/12 MB/);
+  expect(validateApplicationPhotos([photo])).toMatch(/30 MiB/);
 });
 it("revokes object URLs when photos change and on unmount", () => {
   const original = URL;

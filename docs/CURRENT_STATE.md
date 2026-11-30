@@ -13,3 +13,8 @@ Verification: backend unit suite 166 cases passes. New PostgreSQL scenarios cove
 Release order: backend migration and runtime before dependent frontends. Existing genuine records and payment proofs must stay out of test fixtures, logs and Git. The earlier test Mercedes cleanup remains unverified and is outside this release.
 
 Branch: codex/unified-live-submissions. Checkpoint commit: Git HEAD.
+
+
+## Image pipeline - local implementation, 30 November 2026
+
+Shared UI 0.9.2 adds bounded worker preparation, sequential uploads, truthful progress, cancellation and retry controls. Backend processing remains opt-in and defaults off. No production deployment, schema, hosting or historical-media changes were made. See the image-pipeline handover and Auto Hub docs/image-upload-results.md for tests, measurements, migration order and release gates. Existing Namecheap deployment work remains separate.

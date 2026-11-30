@@ -1,18 +1,8 @@
+import { imagePolicy, validateSellerPhotos } from "@grandline/ui/photo-upload";
 import { ZoomableImage } from "@grandline/ui/images";
 import { useEffect, useState } from "react";
-export const photoMaximumBytes = 12 * 1024 * 1024;
-export function validateApplicationPhotos(files: File[]) {
-  if (files.length > 8) return "Choose no more than eight photos.";
-  if (
-    files.some(
-      (file) => !["image/jpeg", "image/png", "image/webp"].includes(file.type),
-    )
-  )
-    return "Use JPEG, PNG or WebP photos.";
-  if (files.some((file) => file.size < 1 || file.size > photoMaximumBytes))
-    return "Each photo must be nonempty and 12 MB or smaller.";
-  return null;
-}
+export const photoMaximumBytes = imagePolicy.originalBytes;
+export const validateApplicationPhotos = validateSellerPhotos;
 export function useApplicationPhotos() {
   const [files, setFiles] = useState<File[]>([]);
   const [previews, setPreviews] = useState<{ name: string; url: string }[]>([]);
@@ -46,7 +36,7 @@ export function ApplicationPhotos({
     <div>
       <h3>Photos are optional</h3>
       <p className="muted">
-        Up to eight JPEG, PNG or WebP images, each up to 12 MB. Files stay in
+        Up to eight JPEG, PNG or WebP images, originals up to 30 MiB. Files stay in
         this browser tab until you save your draft and photos.
       </p>
       <label className="photo-input">
@@ -115,3 +105,4 @@ export function PhotoGallery({
     <p className="muted">No photos selected.</p>
   );
 }
+

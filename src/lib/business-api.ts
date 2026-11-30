@@ -1,12 +1,14 @@
+import { PhotoUploadError, retryDelay } from "@grandline/ui/photo-upload";
 import { z } from "zod";
 import { apiBaseUrl } from "./config";
-export class ApiError extends Error {
+export class ApiError extends PhotoUploadError {
   constructor(
-    readonly status: number,
+    override readonly status: number,
     readonly code: string,
     message: string,
+    retryAfter = 0,
   ) {
-    super(message);
+    super(message, status, retryAfter);
   }
 }
 export async function businessRequest<T>(
@@ -35,6 +37,7 @@ export async function businessRequest<T>(
       response.status,
       result?.error?.code ?? "REQUEST_FAILED",
       result?.error?.message ?? "The request failed. Please retry.",
+      retryDelay(response.headers.get("Retry-After")),
     );
   }
   let payload: unknown;
@@ -143,3 +146,4 @@ export const billingSchema = z.object({
   }),
 });
 export type Billing = z.infer<typeof billingSchema>;
+

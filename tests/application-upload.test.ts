@@ -12,8 +12,54 @@ const request = vi.mocked(businessRequest);
 const id = "12345678-1234-4234-8234-123456789012";
 beforeEach(() => {
   request.mockReset();
+  vi.stubGlobal("createImageBitmap", async () => ({
+    width: 640,
+    height: 480,
+    close: vi.fn(),
+  }));
+  class TestXHR {
+    upload = { onprogress: null };
+    status = 0;
+    responseText = "";
+    timeout = 0;
+    onload: (() => void) | null = null;
+    onerror: (() => void) | null = null;
+    onabort: (() => void) | null = null;
+    ontimeout: (() => void) | null = null;
+    method = "";
+    url = "";
+    headers: Record<string, string> = {};
+    response: Response | undefined;
+    open(method: string, url: string) {
+      this.method = method;
+      this.url = url;
+    }
+    setRequestHeader(name: string, value: string) {
+      this.headers[name] = value;
+    }
+    getResponseHeader(name: string) {
+      return this.response?.headers.get(name) ?? null;
+    }
+    send(body: BodyInit) {
+      void fetch(this.url, { method: this.method, headers: this.headers, body })
+        .then(async (response) => {
+          this.response = response;
+          this.status = response.status;
+          this.responseText = await response.text();
+          this.onload?.();
+        })
+        .catch(() => this.onerror?.());
+    }
+    abort() {
+      this.onabort?.();
+    }
+  }
+  vi.stubGlobal("XMLHttpRequest", TestXHR);
 });
-afterEach(() => vi.restoreAllMocks());
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
 const file = () => new File(["photo"], "photo.jpg", { type: "image/jpeg" });
 describe("explicit scoped photo saving", () => {
   it("uploads only to the signed URL without forwarding the Clerk token", async () => {
@@ -74,16 +120,22 @@ describe("explicit scoped photo saving", () => {
   it("preserves the pending slot on provider failure and does not report success", async () => {
     const photo = file();
     const slots = new Map<File, PhotoSlot>();
-    request.mockResolvedValueOnce({
-      media: { id },
-      upload: { url: "https://storage.example.test/signed" },
+    request.mockImplementation(async (path) => {
+      if (path.endsWith("/complete"))
+        throw new ApiError(409, "PHOTO_NOT_READY", "Not uploaded");
+      if (path.endsWith("/upload"))
+        return { upload: { url: "https://storage.example.test/signed" } };
+      return {
+        media: { id },
+        upload: { url: "https://storage.example.test/signed" },
+      };
     });
     vi.spyOn(globalThis, "fetch").mockResolvedValue(
       new Response("{}", { status: 500 }),
     );
     await expect(
       saveApplicationPhotos(id, [photo], slots, "token"),
-    ).rejects.toThrow("Photo upload failed");
+    ).rejects.toThrow("photo(s) were not attached");
     expect(slots.get(photo)?.uploaded).toBe(false);
   });
   it("does not bypass ownership errors while retrying", async () => {
@@ -111,4 +163,28 @@ describe("explicit scoped photo saving", () => {
     expect(request.mock.calls[0]?.[3]).toBe("DELETE");
     expect(request.mock.calls[0]?.[0]).toContain(`/media/${id}`);
   });
+});
+
+it("retries one selected file without retiring or retrying other failed slots", async () => {
+  const first = file();
+  const second = file();
+  const otherId = "22345678-1234-4234-8234-123456789012";
+  const slots = new Map([
+    [first, { id, uploaded: false }],
+    [second, { id: otherId, uploaded: false }],
+  ]);
+  request.mockResolvedValueOnce({});
+  await saveApplicationPhotos(
+    id,
+    [first, second],
+    slots,
+    "token",
+    undefined,
+    undefined,
+    [second],
+  );
+  expect(slots.get(first)?.uploaded).toBe(false);
+  expect(slots.get(second)?.uploaded).toBe(true);
+  expect(request).toHaveBeenCalledTimes(1);
+  expect(request.mock.calls[0]?.[0]).toContain(`/media/${otherId}/complete`);
 });

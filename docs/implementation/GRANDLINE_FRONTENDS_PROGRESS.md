@@ -88,3 +88,8 @@ Backend checks:149 unit/API tests, typecheck/build and5 focused disposable Postg
 ## Chunk9 backend checkpoint — 2026-10-31
 
 Mobility public catalogue/categories/details, authenticated real enquiries and shared approval/payment-gated staff publication APIs now exist behind independent default-off MOBILITY_DISCOVERY_ENABLED.151 backend unit/API tests and7 targeted Mobility/Services publication integration cases pass. Frontend adapters, taxi application option, saved owner/staff flows and live browser verification remain pending. This app continues to show its explicitly labelled preview and makes no hypothetical integration calls. No production activation, push or deployment.
+
+
+## 30 November 2026 - image uploads (not deployed)
+
+Shared UI 0.9.2 and application photo controls implemented locally. See ../IMAGE_PIPELINE_HANDOFF.md and sibling Auto Hub image-upload-results.md. Production release remains separately authorized; preserve unrelated deployment work.

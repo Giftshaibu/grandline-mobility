@@ -1,3 +1,4 @@
+import type { PhotoProgress } from "@grandline/ui/photo-upload";
 import { flushSync } from "react-dom";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { z } from "zod";
@@ -49,6 +50,7 @@ export function useSavedApplication(
   const requestedResume = useRef(false);
   const [publishPhone, setPublishPhone] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [photoProgress, setPhotoProgress] = useState<PhotoProgress>();
   const [ready, setReady] = useState(false);
   const [message, setMessage] = useState("");
   const [failed, setFailed] = useState(false);
@@ -119,6 +121,12 @@ export function useSavedApplication(
     setMessage(
       "Saved application loaded. Local changes are not saved automatically.",
     );
+  }
+  async function retryPhoto(token: string, file: File) {
+    if (!application) throw new Error("Save your listing before retrying photos.");
+    await saveApplicationPhotos(application.id, files, slots.current, token, undefined, setPhotoProgress, [file]);
+    const remaining = files.filter((item) => !slots.current.get(item)?.uploaded);
+    if (remaining.length) setPhotoProgress({phase:"failed",percentage:0,current:files.length-remaining.length,total:files.length,filename:remaining.map((item)=>item.name).join(", ")});
   }
   async function save(token: string) {
     const invalid = validateApplicationPhotos(files);
@@ -197,7 +205,7 @@ export function useSavedApplication(
       setApplication(current);
     }
     try {
-      await saveApplicationPhotos(current.id, files, slots.current, token);
+      await saveApplicationPhotos(current.id, files, slots.current, token, undefined, setPhotoProgress);
     } catch (error) {
       try {
         setApplication(
@@ -305,6 +313,9 @@ export function useSavedApplication(
     publishPhone,
     setPublishPhone,
     busy,
+    photoProgress,
+    retryPhoto,
+    failedPhotos: files.filter((file) => !slots.current.get(file)?.uploaded),
     ready,
     message,
     failed,
@@ -319,3 +330,4 @@ export function useSavedApplication(
     startRevision,
   };
 }
+

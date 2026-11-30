@@ -1,5 +1,10 @@
 import { z } from "zod";
 import { ApiError, businessRequest, uploadResponse } from "./business-api";
+import {
+  uploadPhotoBatch,
+  uploadSellerPhoto,
+  type PhotoProgress,
+} from "@grandline/ui/photo-upload";
 export type PhotoSlot = { id: string; uploaded: boolean };
 export async function saveApplicationPhotos(
   id: string,
@@ -7,6 +12,8 @@ export async function saveApplicationPhotos(
   slots: Map<File, PhotoSlot>,
   token: string,
   base = `/mobility/applications/${id}`,
+  report?: (progress: PhotoProgress) => void,
+  only?: File[],
 ) {
   for (const [file, slot] of slots) {
     if (!files.includes(file)) {
@@ -19,67 +26,92 @@ export async function saveApplicationPhotos(
       slots.delete(file);
     }
   }
-  for (const file of files) {
-    let slot = slots.get(file);
-    if (slot?.uploaded) continue;
-    let url: string;
-    if (slot) {
-      // A prior PUT may have succeeded even if its response or completion request
-      // was lost. Verify the stored object before trying another non-upsert PUT.
-      try {
-        await businessRequest(
-          `${base}/media/${slot.id}/complete`,
-          z.unknown(),
+  const pending = files
+    .map((file, sortOrder) => ({ file, sortOrder }))
+    .filter(
+      ({ file }) =>
+        !slots.get(file)?.uploaded && (!only || only.includes(file)),
+    );
+  let outcome: PhotoProgress | undefined;
+  const failed = await uploadPhotoBatch(
+    pending,
+    async ({ file: prepared, sortOrder, idempotencyKey, signal }, progress) => {
+      const file = files[sortOrder]!;
+      let slot = slots.get(file);
+      let url: string;
+      if (slot) {
+        try {
+          await businessRequest(
+            `${base}/media/${slot.id}/complete`,
+            z.unknown(),
+            token,
+            "POST",
+            {},
+          );
+          slot.uploaded = true;
+          return;
+        } catch (error) {
+          if (!(error instanceof ApiError) || error.code !== "PHOTO_NOT_READY")
+            throw error;
+        }
+        url = (
+          await businessRequest(
+            `${base}/media/${slot.id}/upload`,
+            z.object({ upload: z.object({ url: z.string().url() }) }),
+            token,
+            "POST",
+            {},
+          )
+        ).upload.url;
+      } else {
+        const reserved = await businessRequest(
+          `${base}/media`,
+          uploadResponse,
           token,
           "POST",
-          {},
+          {
+            filename: prepared.name,
+            mimeType: prepared.type,
+            sizeBytes: prepared.size,
+            idempotencyKey,
+          },
         );
-        slot.uploaded = true;
-        continue;
-      } catch (error) {
-        if (!(error instanceof ApiError) || error.code !== "PHOTO_NOT_READY")
-          throw error;
+        slot = {
+          id: reserved.media.id,
+          uploaded: reserved.media.status === "uploaded",
+        };
+        slots.set(file, slot);
+        url = reserved.upload.url;
       }
-      url = (
-        await businessRequest(
-          `${base}/media/${slot.id}/upload`,
-          z.object({ upload: z.object({ url: z.string().url() }) }),
-          token,
-          "POST",
-          {},
-        )
-      ).upload.url;
-    } else {
-      const reserved = await businessRequest(
-        `${base}/media`,
-        uploadResponse,
+      if (!slot.uploaded) {
+        try {
+          await uploadSellerPhoto(url, prepared, progress, signal);
+        } catch (error) {
+          if (
+            !(error instanceof Error) ||
+            !("status" in error) ||
+            error.status !== 409
+          )
+            throw error;
+        }
+      }
+      await businessRequest(
+        `${base}/media/${slot.id}/complete`,
+        z.unknown(),
         token,
         "POST",
-        { filename: file.name, mimeType: file.type, sizeBytes: file.size },
+        {},
       );
-      slot = { id: reserved.media.id, uploaded: false };
-      slots.set(file, slot);
-      url = reserved.upload.url;
-    }
-    const body = new FormData();
-    body.append("cacheControl", "3600");
-    body.append("", file);
-    const response = await fetch(url, {
-      method: "PUT",
-      headers: { "x-upsert": "false" },
-      body,
-    });
-    if (!response.ok)
-      throw new Error(
-        "Photo upload failed. Save again to check and retry this reserved photo.",
-      );
-    await businessRequest(
-      `${base}/media/${slot.id}/complete`,
-      z.unknown(),
-      token,
-      "POST",
-      {},
+      slot.uploaded = true;
+    },
+    (progress) => {
+      outcome = progress;
+      report?.(progress);
+    },
+    { retrySafe: true },
+  );
+  if (failed.length)
+    throw new Error(
+      `${failed.length} photo(s) were not attached. Save again to retry only those photos. ${outcome?.failures?.map((item) => `${item.filename}: ${item.message}`).join("; ") ?? ""}`,
     );
-    slot.uploaded = true;
-  }
 }

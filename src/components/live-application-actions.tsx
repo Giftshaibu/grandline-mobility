@@ -1,3 +1,4 @@
+import { PhotoUploadProgress } from "@grandline/ui/photo-upload-progress";
 import { SavedApplicationPhoto } from "./saved-application-photo";
 import { Button } from "@grandline/ui";
 import { AuthSession, type Session } from "./auth-session";
@@ -32,6 +33,9 @@ function ApplicationActions({
     publishPhone,
     setPublishPhone,
     busy,
+    photoProgress,
+    failedPhotos,
+    retryPhoto,
     ready,
     message,
     failed,
@@ -50,6 +54,12 @@ function ApplicationActions({
       className="draft-controls"
       aria-label="Save and submit application"
     >
+      <PhotoUploadProgress progress={photoProgress} />
+      {photoProgress && ["failed", "cancelled"].includes(photoProgress.phase) && failedPhotos.map((file,index) => (
+        <Button key={index} type="button" variant="secondary" disabled={busy}
+          onClick={() => void execute((token) => retryPhoto(token,file))}>Retry {file.name}</Button>
+      ))}
+
       <div className="draft-heading">
         {application?.status === "pending" ? (
           <div className="grandline-submission-confirmation" role="status">
@@ -203,3 +213,4 @@ function ApplicationActions({
     </section>
   );
 }
+
