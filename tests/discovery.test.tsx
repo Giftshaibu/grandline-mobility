@@ -40,7 +40,9 @@ it("uses logistics-specific search labels and honest unavailable state", async (
   });
   fireEvent.click(screen.getByRole("button", { name: "Find transport" }));
   expect(submit).toHaveBeenCalledWith({ location: "Mzuzu" });
-  expect(await screen.findByText("Directory coming soon")).toBeVisible();
+  expect(
+    await screen.findByText("Sample catalogue · for browsing only"),
+  ).toBeVisible();
   expect(screen.queryByLabelText("Passenger capacity")).not.toBeInTheDocument();
 });
 it("rejects fractional currency and malformed images", () => {

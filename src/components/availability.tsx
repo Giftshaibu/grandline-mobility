@@ -18,16 +18,13 @@ export function Availability({
   if (!result || result.state === "unavailable")
     return (
       <div className="availability">
-        <span className="status-tag">Directory coming soon</span>
-        <h2>We're preparing this directory.</h2>
-        <p>
-          Transport search and enquiries aren't available yet. You can explore
-          the categories and set your search criteria.
-        </p>
-        <p className="muted">
-          No vehicles, providers or availability are being shown until the
-          directory is connected.
-        </p>
+        <h2>Listings are temporarily unavailable.</h2>
+        <p>Please try again shortly.</p>
+        {retry && (
+          <button type="button" className="button secondary" onClick={retry}>
+            Try again
+          </button>
+        )}
       </div>
     );
   if (result.state === "not-found")

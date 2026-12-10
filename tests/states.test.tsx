@@ -5,7 +5,9 @@ import { Enquiry } from "../src/components/enquiry";
 describe("honest integration states", () => {
   it("shows unavailable support without claiming zero results", () => {
     render(<Availability result={{ state: "unavailable" }} />);
-    expect(screen.getByText("Directory coming soon")).toBeVisible();
+    expect(
+      screen.getByText("Listings are temporarily unavailable."),
+    ).toBeVisible();
     expect(screen.queryByText(/No providers match/)).not.toBeInTheDocument();
   });
   it("announces loading", () => {

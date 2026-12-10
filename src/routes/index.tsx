@@ -1,13 +1,20 @@
+import { HomeCatalogue } from "../components/home-catalogue";
+import { loadHomeCatalogue } from "../lib/home-catalogue";
 import { EcosystemDiscovery } from "../components/ecosystem-navigation";
 import { ListingCallout } from "../components/listing-callout";
 import { createFileRoute } from "@tanstack/react-router";
 import { paths } from "../lib/categories";
 import { MarketplaceHero } from "../components/marketplace-hero";
-export const Route = createFileRoute("/")({ component: Home });
+export const Route = createFileRoute("/")({
+  loader: ({ context }) => loadHomeCatalogue(context.queryClient),
+  component: Home,
+});
 function Home() {
+  const initial = Route.useLoaderData();
   return (
     <>
-      <MarketplaceHero slot="home-hero"
+      <MarketplaceHero
+        slot="home-hero"
         title="The right transport. For every journey."
         description="Explore vehicle hire, heavy-duty equipment and transport across Malawi. Start with what you need to move."
       >
@@ -46,20 +53,22 @@ function Home() {
           </article>
         </div>
       </section>
+      <HomeCatalogue initial={initial} />
       <EcosystemDiscovery />
       <section className="wrap help-band">
         <div>
           <h2>Plan the journey. Know the details.</h2>
           <p className="muted">
             Compare supplied capacity, location, hire terms and operator
-            information when listings become available.
+            information supplied by each provider.
           </p>
         </div>
         <div>
-          <h3>Directory coming soon</h3>
+          <h3>Explore and enquire</h3>
           <p className="muted">
-            Listings and online requests are not available yet. No booking,
-            dispatch or payment is taken here.
+            Browse published offerings and enquire about availability. Fares and
+            payments are arranged separately; there is no automatic dispatch or
+            online payment.
           </p>
         </div>
         <ListingCallout />
