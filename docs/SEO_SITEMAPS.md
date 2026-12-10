@@ -1,0 +1,11 @@
+# Production sitemaps — 10 December 2026
+
+Published: https://mobility.grandlineautomw.com/sitemap.xml (9 URLs at verification). robots.txt advertises this index. The index links to static pages and automatically paginated public catalogue shards. Only public catalogue APIs are read; private drafts, accounts, staff screens, ride requests and sample records are excluded. Listings refresh after a 60-second cache. Catalogue failures return 503 rather than a successful partial sitemap. XML shards contain at most 10,000 URLs.
+
+Canonical URLs use each current production domain. Auto Hub apex redirects permanently to www while preserving path/query. Private and error responses carry noindex headers; existing vehicle share metadata is retained. Auto Hub brand collections enumerate all public part pages so sitemap brand links can resolve beyond the first 50 parts.
+
+Validation: 12 focused tests across three apps; three typechecks; focused ESLint; three Node production builds and public secret scans; local SSR sitemap/canonical/noindex checks; live XML, robots, canonical and private noindex checks on all three hosts. Live sitemap URLs: Auto Hub 72, Services 5, Mobility 9. Services and Mobility currently have no discoverable published catalogue records; future public records are included automatically. Existing listing forms remain enabled. No production records changed.
+
+Deployment preserved current dashboards, runtime credentials and Passenger startup files. Rollback: /home/granqwip/grandline-apps/mobility.rollback-seo-20261210T090901Z. Private release evidence/artifacts: sibling .grandline-implementation-buffer/seo-release/. Builds use the production baseline worktrees for Services/Mobility, preserving the separate local dashboard work.
+
+Old-domain migration remains incomplete: grandlineauto.net and www point to the server but are absent from the cPanel domain list. HTTPS has a certificate mismatch and HTTP returns 404. Adding the alias through the jailed SSH command failed; browser access stopped before any domain settings changed. Register the alias, provision valid TLS and add path-preserving permanent redirects before submitting a Search Console Change of Address. Submit each current sitemap in its verified Search Console property. Google controls indexing; no Search Console submission or indexing result is claimed.

@@ -1,3 +1,4 @@
+import { canonicalLinks, privatePage } from '../lib/seo';
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   HeadContent,
@@ -12,8 +13,9 @@ import { Shell } from "../components/shell";
 import appCss from "../styles.css?url";
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   {
-    head: () => ({
+    head: ({ matches }) => ({
       meta: [
+      ...(privatePage(matches[matches.length - 1]?.pathname ?? '/') ? [{ name: 'robots', content: 'noindex,follow' }] : []),
         { charSet: "utf-8" },
         { name: "viewport", content: "width=device-width, initial-scale=1" },
         { title: "Grandline Mobility | grandlineauto" },
@@ -24,6 +26,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         },
       ],
       links: [
+      ...canonicalLinks(matches[matches.length - 1]?.pathname ?? '/'),
         { rel: "stylesheet", href: appCss },
         { rel: "icon", href: "/favicon.svg", type: "image/svg+xml" },
         { rel: "apple-touch-icon", href: "/apple-touch-icon.png" },
