@@ -95,7 +95,7 @@ export function ApplicationWizard({
         </span>
         <h1 className="directory-title">{title}</h1>
         <p>
-          {"Prepare your business profile, save a private draft when ready and submit it for staff review. Your listing goes live after submission while staff review it; payment has a seven-day verification period."}
+          {"Prepare your business profile, save a private draft when ready and submit it for staff review. Your listing goes live after submission while staff review it; payment is tracked separately."}
         </p>
         <p className="local-preview-note">
           {"Unsaved changes stay in memory. Save explicitly before leaving. Reset clears only this local form, not saved server records."}

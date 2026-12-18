@@ -71,7 +71,7 @@ function ApplicationActions({
               {application.publication?.published
                 ? "Your listing is published while staff review it."
                 : "Your application is saved. Check My businesses for publication status and any required changes."}{" "}
-              Payment has a seven-day verification period for eligible published
+              Payment is tracked separately for eligible published
               listings.
             </p>
             <a href="/my-businesses">View your listing and payment status</a>

@@ -95,7 +95,7 @@ export function BusinessBillingPanel({
             </p>
           ) : (
             <p>
-              Your listing is live while staff review it. Payment must be verified within seven days. The paid 30-day period starts when payment is verified.
+              Your listing is live while staff review it. Payment deadlines do not hide your listing. The paid 30-day period starts when payment is verified.
             </p>
           )}
           {data.billing?.graceEndsAt && !data.billing.paidUntil && <p>Payment verification deadline: {new Date(data.billing.graceEndsAt).toLocaleString()}</p>}

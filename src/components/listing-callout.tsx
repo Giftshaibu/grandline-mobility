@@ -6,7 +6,7 @@ export function ListingCallout() {
       <div>
         <h2>Bring your business to Grandline</h2>
         <p>
-          {liveMobility ? "List your business or offering now. It can go live while staff review it, with seven days for payment verification." : "New listing registration is temporarily unavailable. Please check back soon."}
+          {liveMobility ? "List your business or offering now. It can go live while staff review it, with payment tracked separately." : "New listing registration is temporarily unavailable. Please check back soon."}
         </p>
       </div>
       {liveMobility && <a className="button" href={listingAction.href}>{listingAction.label} →</a>}

@@ -292,7 +292,7 @@ export function useSavedApplication(
     ).application;
     setApplication(submitted);
     setMessage(
-      "Application submitted. Eligible listings are published while staff review them. Payment has a seven-day verification period. Check My businesses for your publication and payment status.",
+      "Application submitted. Eligible listings are published while staff review them. Payment is tracked separately and does not hide your listing. Check My businesses for your publication and payment status.",
     );
   }
 
