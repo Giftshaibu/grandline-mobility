@@ -42,3 +42,8 @@ Working set: staff-applications, staff-shell, staff-navigation, staff-inbox, sta
 ## All-status staff deletion — 30 November 2026
 
 Implemented locally: Delete listing is visible on staff cards and details in every status, including approved/published and archived/delisted. Shared UI 0.9.4 adds explicit linked-activity confirmation, exact reference and reason; it uses the new staff-only /api/v1/staff/listings/:kind/:id endpoint. The legacy incomplete route remains restricted. Accounts, shared business profiles/billing and permanent staff audit are retained. See docs/LISTING_DELETION.md for transaction scope, tests and release order. Backend must deploy first after separate authorization; nothing was pushed, deployed or deleted in production. Preserve the unrelated deployment work.
+
+
+## Deletion-only release — 30 November 2026
+
+User authorized pushing/deploying only listing deletion. Production now uses shared UI 0.9.4 and the all-status staff deletion endpoint. Services/Mobility old dashboards are retained: redesigned shells/routes/styles were excluded through separate baseline release checkouts. Source checkpoints, backup/rollback and verification are in docs/LISTING_DELETION_RELEASE_2026-11-30.md. No production records were deleted during checks. Original dashboard overhaul commits remain local and must not be pushed as part of this release.
