@@ -44,16 +44,6 @@ export function MobilityApplicationFields({ step, draft, update }: Props) {
             ))}
           </select>
         </Field>
-        <p className="muted">
-          Prepare one offering per application. Changing the type clears
-          offering details and selected photos; business and contact details
-          remain.
-        </p>
-        <p className="muted">
-          Bike operators apply as providers here. Customers request pickups
-          through the separate ride page. An application does not make an
-          operator eligible for dispatch.
-        </p>
       </>
     );
   if (step === 1)

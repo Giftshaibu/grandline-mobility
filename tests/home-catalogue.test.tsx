@@ -37,22 +37,20 @@ beforeEach(() => {
   vi.clearAllMocks();
   vi.mocked(directory.list).mockResolvedValue(empty);
 });
-it("keeps six empty categories with correct browse and listing links", async () => {
+it("collapses six confirmed empty categories into one listing invitation", async () => {
   show();
   await waitFor(() =>
-    expect(screen.getAllByText("No listings yet.")).toHaveLength(6),
+    expect(screen.getAllByText("No listings yet.")).toHaveLength(1),
   );
   for (const kind of homeKinds)
     expect(
-      screen.getByRole("link", {
+      screen.queryByRole("link", {
         name: "View all " + paths[kind].title.toLowerCase(),
       }),
-    ).toHaveAttribute("href", "/" + kind);
+    ).not.toBeInTheDocument();
   expect(
-    screen
-      .getAllByRole("link", { name: "Be the first to list →" })
-      .every((a) => a.getAttribute("href") === "/list"),
-  ).toBe(true);
+    screen.getByRole("link", { name: "Be the first to list", exact: true }),
+  ).toHaveAttribute("href", "/list");
   expect(screen.queryByText(/coming soon/i)).not.toBeInTheDocument();
 });
 it("caps each populated section at six and preserves prices, review labels and detail links", async () => {
@@ -106,6 +104,24 @@ it("renders logistics separately and keeps a failed category independently retry
     expect(screen.queryByRole("alert")).not.toBeInTheDocument(),
   );
   expect(directory.list).toHaveBeenCalledTimes(7);
+});
+it("collapses six unavailable categories and retries every category once", async () => {
+  vi.mocked(directory.list).mockResolvedValue({ state: "unavailable" });
+  show();
+  await waitFor(() => {
+    expect(screen.getAllByText("Listings are temporarily unavailable.")).toHaveLength(1);
+    expect(screen.getAllByRole("button", { name: "Try again" })).toHaveLength(1);
+    expect(screen.queryByRole("heading")).not.toBeInTheDocument();
+  });
+  expect(screen.queryByText("No listings yet.")).not.toBeInTheDocument();
+  vi.mocked(directory.list).mockResolvedValue(empty);
+  fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+  expect(await screen.findByText("No listings yet.")).toBeVisible();
+  expect(screen.queryByRole("button", { name: "Try again" })).not.toBeInTheDocument();
+  expect(vi.mocked(directory.list).mock.calls.map(([, kind]) => kind)).toEqual([
+    ...homeKinds,
+    ...homeKinds,
+  ]);
 });
 it("shows independent loading and unavailable states without fabricated empty results", async () => {
   vi.mocked(directory.list).mockImplementation(async (_search, kind) =>

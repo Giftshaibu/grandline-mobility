@@ -1,4 +1,6 @@
-import { useBlocker } from "@tanstack/react-router";
+import { AccountTabs } from "@grandline/ui/account";
+import { RecordHeader, RecordRefresh, RecordRow } from "@grandline/ui";
+import { Link, useBlocker } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { providerStatuses, staffLabel } from "../lib/staff-search";
 import { Operations } from "./staff-rides";
@@ -50,60 +52,28 @@ export function StaffApplications() {
 export function Workspace({ session }: { session: Session }) {
   const { search, update } = useStaffNavigation();
   return (
-    <StaffShell product="Mobility">
+    <StaffShell>
       {search.section === "overview" && (
         <StaffOverview session={session} product="mobility" />
       )}
       {search.section === "providers" && <StaffQueue session={session} />}
       {(search.section === "requests" || search.section === "bookings") && (
-        <>
-          <div className="staff-tabs" aria-label="Booking views">
-            <button
-              className="button secondary"
-              aria-pressed={search.view === "enquiries"}
-              onClick={() =>
-                update({
-                  view: "enquiries",
-                  record: undefined,
-                  status: undefined,
-                  cursor: undefined,
-                  q: undefined,
-                })
-              }
-            >
-              Marketplace enquiries
-            </button>
-            {liveRides && (
-              <button
-                className="button secondary"
-                aria-pressed={search.view === "coordination"}
-                onClick={() =>
-                  update({
-                    view: "coordination",
-                    record: undefined,
-                    status: "requested",
-                    cursor: undefined,
-                    q: undefined,
-                  })
-                }
-              >
-                Ride coordination
-              </button>
-            )}
-          </div>
-          {search.view === "coordination" ? (
-            liveRides ? (
-              <Operations session={session} />
-            ) : (
-              <p>
-                Ride coordination is not enabled on this deployment. Marketplace
-                enquiries remain available.
-              </p>
-            )
-          ) : (
-            <StaffEnquiries session={session} product="mobility" />
-          )}
-        </>
+        <AccountTabs
+          label="Booking views"
+          activeId={liveRides ? search.view : "enquiries"}
+          onSelect={(id) => update({
+            view: id === "coordination" ? "coordination" : "enquiries",
+            status: id === "coordination" ? "requested" : undefined,
+            record: undefined, cursor: undefined, q: undefined,
+          })}
+          tabs={[
+            { id: "enquiries", label: "Marketplace enquiries", content: <>
+              {!liveRides && search.view === "coordination" && <p>Ride coordination is not enabled on this deployment. Marketplace enquiries remain available.</p>}
+              <StaffEnquiries session={session} product="mobility" />
+            </> },
+            ...(liveRides ? [{ id: "coordination", label: "Ride coordination", content: <Operations session={session} /> }] : []),
+          ]}
+        />
       )}
       {search.section === "settings" && (
         <>
@@ -265,7 +235,7 @@ function StaffQueue({ session }: { session: Session }) {
               ? "Published. Review and payment status are tracked separately."
               : action === "unpublish"
                 ? "Profile unpublished."
-                : "Review decision saved. Approval does not publish a profile.",
+                : "Review decision saved.",
       );
     } catch (error) {
       setMessage(
@@ -281,7 +251,6 @@ function StaffQueue({ session }: { session: Session }) {
     <>
       {!search.record && (
         <section className="staff-panel" aria-label="Provider applications">
-          <h2>Provider applications</h2>
           <form
             className="staff-toolbar"
             onSubmit={(event) => {
@@ -320,14 +289,7 @@ function StaffQueue({ session }: { session: Session }) {
             <button className="button secondary" type="submit">
               Search
             </button>
-            <button
-              type="button"
-              className="button secondary"
-              disabled={queue.isFetching}
-              onClick={() => void load()}
-            >
-              Refresh queue
-            </button>
+            <RecordRefresh label="Refresh queue" disabled={queue.isFetching} onRefresh={() => void load()} />
           </form>
           {queue.isPending && <p role="status">Loading providers…</p>}
           {queue.isError && (
@@ -347,47 +309,19 @@ function StaffQueue({ session }: { session: Session }) {
                     : "No providers in this queue."}
                 </p>
               )}
-              <ul className="staff-list">
+              <ul className="grandline-record-list">
                 {items.map((application) => (
-                  <li className="staff-row" key={application.id}>
-                    <div>
-                      <h3>
-                        {String(
-                          application.payload["name"] || "Untitled provider",
-                        )}
-                      </h3>
-                      <p className="staff-reference">
-                        {application.slug ?? application.id}
-                      </p>
-                      <span className="staff-status">
-                        {staffLabel(application.status)}
-                      </span>
-                    </div>
-                    <button
-                      className="button secondary"
-                      onClick={() => update({ record: application.id })}
-                    >
-                      Review provider
-                    </button>
-                    <DeleteListingButton
-                      baseUrl={apiBaseUrl}
-                      kind="mobility"
-                      id={application.id}
-                      reference={application.slug ?? application.id}
-                      title={String(
-                        application.payload["name"] ||
-                          application.slug ||
-                          application.id,
-                      )}
-                      getToken={session.getToken}
-                      onDeleted={() => {
-                        void load();
-                      }}
-                    />
+                  <li key={application.id}>
+                    <Link to="/staff" search={{ ...search, record: application.id }}>
+                      <RecordRow
+                        title={String(application.payload["name"] || "Untitled provider")}
+                        status={staffLabel(application.status)}
+                      />
+                    </Link>
                   </li>
                 ))}
               </ul>
-              <div className="staff-toolbar">
+              <div className="grandline-record-pages">
                 {search.cursor && (
                   <button
                     className="button secondary"
@@ -411,19 +345,30 @@ function StaffQueue({ session }: { session: Session }) {
       )}
       {search.record && (
         <>
-          <button
-            className="button secondary"
-            onClick={() => update({ record: undefined })}
-          >
-            Back to providers
-          </button>
-          <button
-            className="button secondary"
+          <RecordHeader
+            back={<Link to="/staff" aria-label="Back to providers" search={{ ...search, record: undefined }}>Back to providers</Link>}
+            refreshLabel="Refresh provider"
             disabled={busy || editing || detail.isFetching}
-            onClick={() => void detail.refetch()}
+            onRefresh={() => void detail.refetch()}
           >
-            Refresh provider
-          </button>
+            {selected && (
+              <button
+                type="button"
+                disabled={busy || detail.isFetching}
+                onClick={() => {
+                  if (
+                    !editing ||
+                    window.confirm(
+                      "Close the editor and discard unsaved changes?",
+                    )
+                  )
+                    setEditing((value) => !value);
+                }}
+              >
+                {editing ? "Close editor" : "Edit listing"}
+              </button>
+            )}
+          </RecordHeader>
           {detail.isPending && <p role="status">Loading provider details…</p>}
           {detail.isError && (
             <div role="alert">
@@ -454,30 +399,13 @@ function StaffQueue({ session }: { session: Session }) {
           )}
           <article className="review-panel">
             <h2>{String(selected.payload["name"] || "Application details")}</h2>
-            <p className="staff-reference">{selected.slug ?? selected.id}</p>
-            <span className="staff-status">{staffLabel(selected.status)}</span>
-            <p>
-              Publication:{" "}
-              {selected.publication?.published ? "Published" : "Not published"}.
-              Review approval does not confirm payment or availability.
-            </p>
-            <DeleteListingButton
-              baseUrl={apiBaseUrl}
-              kind="mobility"
-              id={selected.id}
-              reference={selected.slug ?? selected.id}
-              title={String(
-                selected.payload["name"] || selected.slug || selected.id,
-              )}
-              getToken={session.getToken}
-              onDeleted={() => {
-                setSelected(null);
-                void load();
-              }}
-            />
+            <span className="staff-status">
+              {staffLabel(selected.status)}
+              {selected.publication?.published ? " · Published" : selected.status === "approved" ? " · Not published" : ""}
+            </span>
             <dl className="facts">
               {Object.entries(selected.payload)
-                .filter(([key]) => key !== "offerings")
+                .filter(([key]) => key !== "offerings" && key !== "name")
                 .map(([key, value]) => (
                   <div key={key}>
                     <dt>
@@ -490,10 +418,11 @@ function StaffQueue({ session }: { session: Session }) {
                 ))}
             </dl>
             <h3>Application photos</h3>
+            {!selected.media.length && <p className="staff-muted">No photos</p>}
             {selected.media.map((media) => (
               <div key={media.id}>
                 <p>
-                  {media.originalFilename} Ã‚Â· {media.status}
+                  {media.originalFilename} · {staffLabel(media.status)}
                 </p>
                 {images[media.id] ? (
                   <img
@@ -546,22 +475,6 @@ function StaffQueue({ session }: { session: Session }) {
                 )}
               </div>
             ))}
-            <button
-              type="button"
-              className="button secondary"
-              disabled={busy || detail.isFetching}
-              onClick={() => {
-                if (
-                  !editing ||
-                  window.confirm(
-                    "Close the editor and discard unsaved changes?",
-                  )
-                )
-                  setEditing((value) => !value);
-              }}
-            >
-              {editing ? "Close editor" : "Edit listing"}
-            </button>
             {editing && (
               <StaffApplicationEditor
                 key={`${selected.id}:${selected.version}`}
@@ -584,7 +497,10 @@ function StaffQueue({ session }: { session: Session }) {
                   onChange={(event) => setReason(event.target.value)}
                 />
               </label>
-              <div className="application-actions">
+              <div className="application-actions grandline-record-decisions">
+                <p className="staff-muted">
+                  Approval does not publish a profile or confirm payment or availability.
+                </p>
                 {selected.status === "pending" &&
                   (
                     [
@@ -623,41 +539,57 @@ function StaffQueue({ session }: { session: Session }) {
                 >
                   Unpublish existing profile
                 </button>
-              </div>
-              {selected.status !== "rejected" &&
-                selected.publication?.published !== false &&
-                !selected.publication?.feeExempt && (
+                {selected.status !== "rejected" &&
+                  selected.publication?.published !== false &&
+                  !selected.publication?.feeExempt && (
+                    <button
+                      type="button"
+                      className="button secondary"
+                      disabled={!reason.trim()}
+                      onClick={() => void act("force-publish")}
+                    >
+                      Force approve and publish
+                    </button>
+                  )}
+                {selected.publication?.feeExempt && (
                   <button
                     type="button"
                     className="button secondary"
                     disabled={!reason.trim()}
-                    onClick={() => void act("force-publish")}
+                    onClick={() => void act("revoke-exemption")}
                   >
-                    Force approve and publish
+                    Revoke fee exemption
                   </button>
                 )}
-              {selected.publication?.feeExempt && (
-                <button
-                  type="button"
-                  className="button secondary"
-                  disabled={!reason.trim()}
-                  onClick={() => void act("revoke-exemption")}
-                >
-                  Revoke fee exemption
-                </button>
-              )}
+              </div>
             </fieldset>
             <details>
               <summary>Application audit history</summary>
               {selected.events.map((event, index) => (
                 <p key={index}>
-                  {event.action} Ã‚Â· {event.reason || ""} Ã‚Â·{" "}
+                  {staffLabel(event.action)} · {event.reason || ""} ·{" "}
                   {new Date(event.createdAt).toLocaleString("en-GB", {
                     timeZone: "Africa/Blantyre",
                   })}
                 </p>
               ))}
             </details>
+            <div className="grandline-record-danger">
+              <DeleteListingButton
+                baseUrl={apiBaseUrl}
+                kind="mobility"
+                id={selected.id}
+                reference={selected.slug ?? selected.id}
+                title={String(
+                  selected.payload["name"] || selected.slug || selected.id,
+                )}
+                getToken={session.getToken}
+                onDeleted={() => {
+                  setSelected(null);
+                  void load();
+                }}
+              />
+            </div>
           </article>
           <details className="staff-panel">
             <summary>Billing and payments</summary>
@@ -670,7 +602,7 @@ function StaffQueue({ session }: { session: Session }) {
           </details>
         </>
       )}
-      {busy && <p role="status">Loading staff workspaceÃ¢â‚¬Â¦</p>}
+      {busy && <p role="status">Loading staff workspace…</p>}
       {message && <p role="status">{message}</p>}
     </>
   );

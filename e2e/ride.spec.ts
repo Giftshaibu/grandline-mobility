@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./fixtures";
 for (const kind of ["bike", "taxi"])
   test(`${kind} journey validates, schedules and reviews without invented submission`, async ({
     page,
@@ -15,6 +15,10 @@ for (const kind of ["bike", "taxi"])
     await expect(page.locator("html")).toHaveAttribute(
       "data-app-ready",
       "true",
+    );
+    await expect(page.getByRole("button", { name: "New journey", exact: true })).toBeVisible();
+    await expect(page.locator(".ride-kind-chip")).toHaveText(
+      kind === "bike" ? "Bike" : "Taxi",
     );
     await page.getByRole("button", { name: "Continue", exact: true }).click();
     await expect(page.getByLabel("Pickup location")).toBeFocused();

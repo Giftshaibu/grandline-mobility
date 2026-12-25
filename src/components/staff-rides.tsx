@@ -1,4 +1,6 @@
-import { useBlocker } from "@tanstack/react-router";
+import { RecordHeader, RecordRefresh, DetailFacts } from "@grandline/ui";
+import { RideFacts, RideRow } from "./ride-record";
+import { Link, useBlocker } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { Session } from "./auth-session";
@@ -112,12 +114,7 @@ export function Operations({ session }: { session: Session }) {
   return (
     <>
       {!search.record && (
-        <section className="staff-panel">
-          <h2>Ride coordination</h2>
-          <p className="staff-muted">
-            Bike and taxi requests use manual availability checks, quotes and
-            assignments. Payments stay offline.
-          </p>
+        <section className="staff-panel" aria-label="Ride coordination">
           <form
             className="staff-toolbar"
             onSubmit={(event) => {
@@ -156,14 +153,11 @@ export function Operations({ session }: { session: Session }) {
             <button className="button secondary" type="submit">
               Search
             </button>
-            <button
-              type="button"
-              className="button secondary"
+            <RecordRefresh
+              label="Refresh requests"
               disabled={queue.isFetching}
-              onClick={() => void queue.refetch()}
-            >
-              Refresh requests
-            </button>
+              onRefresh={() => void queue.refetch()}
+            />
           </form>
           {queue.isPending && <p role="status">Loading ride requests…</p>}
           {queue.isError && (
@@ -186,34 +180,16 @@ export function Operations({ session }: { session: Session }) {
                     : "No requests in this queue."}
                 </p>
               )}
-              <ul className="staff-list">
+              <ul className="grandline-record-list">
                 {items.map((ride) => (
-                  <li className="staff-row" key={ride.id}>
-                    <div>
-                      <h3>
-                        {ride.pickup.address} → {ride.destination.address}
-                      </h3>
-                      <p>
-                        {ride.contactName} · {staffLabel(ride.kind)} ·{" "}
-                        {ride.scheduledAt
-                          ? malawiTime(ride.scheduledAt)
-                          : "Requested for now"}
-                      </p>
-                      <p className="staff-reference">{ride.id}</p>
-                      <span className="staff-status">
-                        {staffLabel(ride.status)}
-                      </span>
-                    </div>
-                    <button
-                      className="button secondary"
-                      onClick={() => update({ record: ride.id })}
-                    >
-                      Review request
-                    </button>
+                  <li key={ride.id}>
+                    <Link to="/staff" search={{ ...search, record: ride.id }}>
+                      <RideRow ride={ride} />
+                    </Link>
                   </li>
                 ))}
               </ul>
-              <div className="staff-toolbar">
+              <div className="grandline-record-pages">
                 {search.cursor && (
                   <button
                     className="button secondary"
@@ -239,12 +215,20 @@ export function Operations({ session }: { session: Session }) {
       )}
       {search.record && (
         <>
-          <button
-            className="button secondary"
-            onClick={() => update({ record: undefined })}
-          >
-            Back to ride requests
-          </button>
+          <RecordHeader
+            back={
+              <Link
+                to="/staff"
+                aria-label="Back to ride requests"
+                search={{ ...search, record: undefined }}
+              >
+                Back to ride requests
+              </Link>
+            }
+            refreshLabel="Refresh selected request"
+            disabled={busy || detail.isFetching}
+            onRefresh={() => void detail.refetch()}
+          />
           {detail.isPending && <p role="status">Loading request details…</p>}
           {detail.isError && (
             <div role="alert">
@@ -263,175 +247,187 @@ export function Operations({ session }: { session: Session }) {
         </>
       )}
       {selected && (
-        <section className="review-panel">
-          <h2>
-            {selected.kind} request · {selected.status}
-          </h2>
-          <p className="staff-reference">{selected.id}</p>
+        <article className="review-panel ride-review">
+          <h2>{staffLabel(selected.kind)} request</h2>
           <span className="staff-status">{staffLabel(selected.status)}</span>
+          <RideFacts ride={selected} />
+          <DetailFacts
+            items={[
+              ["Customer", selected.contactName],
+              ["Phone", <a href={"tel:" + selected.phone}>{selected.phone}</a>],
+            ]}
+          />
+          {selected.quote && (
+            <DetailFacts
+              items={[
+                [
+                  "Current fare",
+                  "MK " + selected.quote.amount.toLocaleString("en-MW"),
+                ],
+                ["Includes", selected.quote.inclusions],
+                selected.quote.acceptedAt
+                  ? ["Accepted", malawiTime(selected.quote.acceptedAt)]
+                  : ["Quote expiry", malawiTime(selected.quote.expiresAt)],
+              ]}
+            />
+          )}
+          <p>Payment is arranged offline.</p>
           {selected.assignment && (
             <section>
               <h3>Confirmed assignment</h3>
-              <p>
-                {selected.assignment.vehicleLabel} ·{" "}
-                {selected.assignment.registration}
-              </p>
-              <p>
-                {selected.assignment.driverName} ·{" "}
-                <a href={`tel:${selected.assignment.driverPhone}`}>
-                  {selected.assignment.driverPhone}
-                </a>
-              </p>
-              <p>
-                {malawiTime(selected.assignment.startsAt)} –{" "}
-                {malawiTime(selected.assignment.endsAt)}
-              </p>
+              <DetailFacts
+                items={[
+                  [
+                    "Vehicle",
+                    selected.assignment.vehicleLabel +
+                      " · " +
+                      selected.assignment.registration,
+                  ],
+                  ["Driver", selected.assignment.driverName],
+                  [
+                    "Driver phone",
+                    <a href={"tel:" + selected.assignment.driverPhone}>
+                      {selected.assignment.driverPhone}
+                    </a>,
+                  ],
+                  [
+                    "Operational window",
+                    malawiTime(selected.assignment.startsAt) +
+                      " – " +
+                      malawiTime(selected.assignment.endsAt),
+                  ],
+                ]}
+              />
             </section>
           )}
-          <p>
-            {selected.contactName} ·{" "}
-            <a href={`tel:${selected.phone}`}>{selected.phone}</a>
-          </p>
-          <p>
-            {selected.pickup.address} ({selected.pickup.landmark}) →{" "}
-            {selected.destination.address} ({selected.destination.landmark})
-          </p>
-          <p>
-            {selected.passengers} passengers · {selected.notes}
-          </p>
-          {selected.quote && (
-            <p>
-              Current fare: MK {selected.quote.amount.toLocaleString()} ·{" "}
-              {selected.quote.acceptedAt
-                ? "Accepted"
-                : `Accept by ${malawiTime(selected.quote.expiresAt)}`}
-            </p>
-          )}
-          <button
-            type="button"
-            className="text-action"
-            disabled={busy}
-            onClick={() => {
-              void (async () => {
-                try {
-                  setSelected(
-                    (
-                      await businessRequest(
-                        `/staff/rides/${selected.id}`,
-                        rideResponse,
-                        session.getToken,
-                      )
-                    ).ride,
-                  );
-                } catch (error) {
-                  setMessage(String(error));
-                }
-              })();
-            }}
-          >
-            Refresh selected request
-          </button>
-          <fieldset disabled={!ready || busy}>
-            <label>
-              Staff action reason
-              <textarea
-                value={reason}
-                maxLength={500}
-                onChange={(event) => setReason(event.target.value)}
-              />
-            </label>
-            {can(["requested"]) && (
-              <button
-                type="button"
-                className="button secondary"
-                disabled={!reason.trim()}
-                onClick={() =>
-                  void act("status", { status: "availability-check" })
-                }
-              >
-                Begin availability check
-              </button>
-            )}
-            {can(["requested", "availability-check", "quoted", "accepted"]) && (
-              <form
-                onSubmit={(event) => {
-                  event.preventDefault();
-                  const form = new FormData(event.currentTarget);
-                  void act("quote", {
-                    amount: Number(form.get("amount")),
-                    inclusions: form.get("inclusions"),
-                  });
-                }}
-              >
-                <h3>Manual fare quote</h3>
-                <label>
-                  Fare in whole MWK
-                  <input
-                    name="amount"
-                    type="number"
-                    min={1}
-                    max={2147483647}
-                    required
-                  />
-                </label>
-                <label>
-                  Fare inclusions
-                  <textarea name="inclusions" required maxLength={2000} />
-                </label>
-                <p>
-                  A new quote replaces the previous quote and requires customer
-                  acceptance.
-                </p>
+          {!can(["completed", "cancelled"]) && (
+            <fieldset
+              className="grandline-record-decisions"
+              disabled={!ready || busy}
+            >
+              <label>
+                Staff action reason
+                <textarea
+                  value={reason}
+                  maxLength={500}
+                  onChange={(event) => setReason(event.target.value)}
+                />
+              </label>
+              {can(["requested"]) && (
                 <button
-                  type="submit"
+                  type="button"
+                  className="button secondary"
+                  disabled={!reason.trim()}
+                  onClick={() =>
+                    void act("status", { status: "availability-check" })
+                  }
+                >
+                  Begin availability check
+                </button>
+              )}
+              {can([
+                "requested",
+                "availability-check",
+                "quoted",
+                "accepted",
+              ]) && (
+                <details open={!selected.quote}>
+                  <summary>
+                    {selected.quote
+                      ? "Replace fare quote"
+                      : "Manual fare quote"}
+                  </summary>
+                  <form
+                    onSubmit={(event) => {
+                      event.preventDefault();
+                      const form = new FormData(event.currentTarget);
+                      void act("quote", {
+                        amount: Number(form.get("amount")),
+                        inclusions: form.get("inclusions"),
+                      });
+                    }}
+                  >
+                    <label>
+                      Fare in whole MWK
+                      <input
+                        name="amount"
+                        type="number"
+                        min={1}
+                        max={2147483647}
+                        required
+                      />
+                    </label>
+                    <label>
+                      Fare inclusions
+                      <textarea name="inclusions" required maxLength={2000} />
+                    </label>
+                    <p>
+                      A new quote replaces the previous quote and requires
+                      customer acceptance.
+                    </p>
+                    <button
+                      type="submit"
+                      className="button"
+                      disabled={!reason.trim()}
+                    >
+                      Issue fare quote
+                    </button>
+                  </form>
+                </details>
+              )}
+              {can(["accepted"]) && selected.quote?.acceptedAt && (
+                <StaffRideAssignment
+                  key={selected.id + ":" + selected.version}
+                  ride={selected}
+                  reason={reason}
+                  token={token}
+                  act={act}
+                  setMessage={setMessage}
+                />
+              )}
+              {can(["assigned"]) && (
+                <button
+                  type="button"
                   className="button"
                   disabled={!reason.trim()}
+                  onClick={() => void act("status", { status: "in-progress" })}
                 >
-                  Issue fare quote
+                  Record trip started
                 </button>
-              </form>
-            )}
-            {can(["accepted"]) && (
-              <StaffRideAssignment
-                key={selected.id}
-                reason={reason}
-                token={token}
-                act={act}
-                setMessage={setMessage}
-              />
-            )}
-            {can(["assigned"]) && (
+              )}
+              {can(["in-progress"]) && (
+                <button
+                  type="button"
+                  className="button"
+                  disabled={!reason.trim()}
+                  onClick={() => void act("status", { status: "completed" })}
+                >
+                  Record trip completed
+                </button>
+              )}
+            </fieldset>
+          )}
+          <details>
+            <summary>Request activity</summary>
+            {selected.events.map((event, index) => (
+              <p key={index}>
+                {staffLabel(event.action)} · {malawiTime(event.createdAt)}
+              </p>
+            ))}
+          </details>
+          {can([
+            "requested",
+            "availability-check",
+            "quoted",
+            "accepted",
+            "assigned",
+            "in-progress",
+          ]) && (
+            <div className="grandline-record-danger">
               <button
                 type="button"
-                className="button"
-                disabled={!reason.trim()}
-                onClick={() => void act("status", { status: "in-progress" })}
-              >
-                Record trip started
-              </button>
-            )}
-            {can(["in-progress"]) && (
-              <button
-                type="button"
-                className="button"
-                disabled={!reason.trim()}
-                onClick={() => void act("status", { status: "completed" })}
-              >
-                Record trip completed
-              </button>
-            )}
-            {can([
-              "requested",
-              "availability-check",
-              "quoted",
-              "accepted",
-              "assigned",
-              "in-progress",
-            ]) && (
-              <button
-                type="button"
-                className="button secondary"
-                disabled={!reason.trim()}
+                className="text-action"
+                disabled={!ready || busy || !reason.trim()}
                 onClick={() => {
                   if (
                     window.confirm(
@@ -443,19 +439,9 @@ export function Operations({ session }: { session: Session }) {
               >
                 Record cancellation
               </button>
-            )}
-          </fieldset>
-        </section>
-      )}
-      {selected && (
-        <details>
-          <summary>Request activity</summary>
-          {selected.events.map((event, index) => (
-            <p key={index}>
-              {staffLabel(event.action)} · {malawiTime(event.createdAt)}
-            </p>
-          ))}
-        </details>
+            </div>
+          )}
+        </article>
       )}
       {message && <p role="status">{message}</p>}
     </>

@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./fixtures";
 test.skip(
   !process.env["MOBILITY_LIVE_TEST"],
   "Requires the isolated opt-in live test build, never production data.",
@@ -49,12 +49,15 @@ test("live catalogue uses real API shapes and keeps auth requirements on enquiry
     page.getByRole("heading", { name: "E2E fixture hire" }),
   ).toBeVisible();
   await expect(page.getByLabel("Sample catalogue")).toHaveCount(0);
-  await page.getByRole("link", { name: "View details" }).click();
+  await page.getByRole("link", { name: "E2E fixture hire" }).first().click();
   await expect(
     page.getByRole("heading", { name: "E2E fixture provider" }),
   ).toBeVisible();
+  await page.getByRole("button", { name: "Enquire", exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: "Send an enquiry" });
+  await expect(dialog).toBeVisible();
   await expect(
-    page.getByText(
+    dialog.getByText(
       "Account access is not configured for this deployment. Public browsing remains available.",
     ),
   ).toBeVisible();
@@ -86,13 +89,16 @@ test("live empty, error and disabled states never substitute samples", async ({
   await expect(page.getByText("The directory couldn't load.")).toBeVisible();
   state = "disabled";
   await page.reload();
-  await expect(page.getByText("We're preparing this directory.")).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Listings are temporarily unavailable.", exact: true }),
+  ).toBeVisible();
+  await expect(page.getByRole("button", { name: "Try again" })).toBeEnabled();
   await expect(page.getByLabel("Sample catalogue")).toHaveCount(0);
 });
 test("failed maps preserve the manual ride journey", async ({ page }) => {
   await page.route("https://maps.googleapis.com/**", (route) => route.abort());
   await page.goto("/ride?type=taxi");
-  await page.getByRole("button", { name: "Open Google Maps" }).click();
+  await page.getByRole("button", { name: "Show map" }).click();
   await expect(
     page.getByText(
       "Map search is unavailable. Typed addresses and landmarks still work.",

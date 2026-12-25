@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./fixtures";
 test("header hover and chevron alignment", async ({ page }, info) => {
   test.skip(
     info.project.name !== "desktop",
@@ -21,7 +21,7 @@ test("header hover and chevron alignment", async ({ page }, info) => {
   expect(aligned).toBe(true);
   await item.locator(".nav-dropdown").hover();
   await expect(item.locator(".nav-dropdown")).toBeVisible();
-  await page.locator("h1").hover();
+  await page.mouse.move(0, page.viewportSize()!.height - 1);
   await expect(item).not.toHaveAttribute("open", "");
   await item.locator("summary").focus();
   await page.keyboard.press("Enter");
@@ -29,7 +29,7 @@ test("header hover and chevron alignment", async ({ page }, info) => {
   await page.keyboard.press("Escape");
   await expect(item).not.toHaveAttribute("open", "");
 });
-test("sample catalogue can be filtered and explored without booking", async ({
+test("production catalogue filters without exposing development samples", async ({
   page,
 }, info) => {
   const requests: string[] = [];
@@ -40,11 +40,12 @@ test("sample catalogue can be filtered and explored without booking", async ({
   await expect(page.locator("html")).toHaveAttribute("data-app-ready", "true");
   await expect(
     page.getByRole("complementary", { name: "Sample catalogue notice" }),
-  ).toBeVisible();
-  await expect(page.locator(".sample-card")).toHaveCount(6);
+  ).toHaveCount(0);
+  await expect(page.locator(".sample-card")).toHaveCount(0);
   await page.getByLabel("Vehicle category").selectOption("car");
   await page.getByRole("button", { name: "Explore vehicles" }).click();
-  await expect(page.locator(".sample-card")).toHaveCount(2);
+  await expect(page.locator(".sample-card")).toHaveCount(0);
+  await expect(page).toHaveURL(/category=car/);
   await page.locator("img").evaluateAll((images) =>
     Promise.all(
       images.map((image) => {
@@ -58,20 +59,21 @@ test("sample catalogue can be filtered and explored without booking", async ({
     path: info.outputPath("catalogue.png"),
     fullPage: true,
   });
-  await page
-    .getByRole("link", { name: /View sample details/ })
-    .first()
-    .click();
-  await expect(page).toHaveURL(/sample-/);
-  await expect(page.getByRole("heading", { level: 1 })).toContainText(
-    "Example",
-  );
   await expect(
-    page.getByRole("complementary", { name: "Sample catalogue notice" }),
+    page.getByRole("link", { name: /View sample details/ }),
+  ).toHaveCount(0);
+  await page.goto("/hire/sample-vehicle", { waitUntil: "domcontentloaded" });
+  await expect(page).toHaveURL(/sample-/);
+  await expect(
+    page.getByRole("heading", {
+      name: "Listings are temporarily unavailable.",
+      exact: true,
+    }),
   ).toBeVisible();
   await expect(
-    page.getByRole("button", { name: "Enquiries unavailable" }),
-  ).toBeDisabled();
+    page.getByRole("complementary", { name: "Sample catalogue notice" }),
+  ).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Enquire" })).toHaveCount(0);
   expect(requests).toEqual([]);
   expect(
     await page.evaluate(

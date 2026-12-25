@@ -1,0 +1,70 @@
+[
+  ["button-style", "a.css", ".panel .button:hover { color:red }"],
+  ["button-style", "a.css", "form > button { border: none }"],
+  ["button-style", "a.tsx", "<Button style={{color:\"red\"}} />"],
+  ["design-token", "a.css", ":root { --brand: red }"],
+  ["box-shadow", "a.css", "a {box-shadow:0 1px black}"],
+  ["box-shadow", "a.tsx", "<div style={{ boxShadow: \"none\" }}/>"],
+  ["gradient", "a.css", "a {background:linear-gradient(red,blue)}"],
+  ["gradient", "a.tsx", "<div className=\"bg-gradient-to-r\" />"],
+  ["icon-import", "a.tsx", "import { Car } from \"lucide-react\";"],
+  ["icon-import", "a.tsx", "import(\"react-icons/fa\")"],
+  ["draft-controls", "a.tsx", "<div className=\"draft-controls\"/>"],
+  ["draft-controls", "a.css", ".draft-controls {display:flex}"],
+  ["card-action", "a.tsx", "<article><Button>View provider</Button></article>"],
+  ["card-action", "a.tsx", "<article><Button>View details</Button></article>"],
+  ["card-action", "a.tsx", "<article><Button>Explore cars</Button></article>"],
+  ["staff-uuid", "staff.tsx", "<li>{row.id}</li>"],
+  ["staff-uuid", "staff.tsx", "<RecordRow meta={provider.businessId}/>"],
+  [
+    "staff-uuid",
+    "staff.tsx",
+    "<tr><td>12345678-1234-4234-8234-123456789012</td></tr>"
+  ],
+  [
+    null,
+    "staff.tsx",
+    "<li key={row.id}><Link search={{record:row.id}}>{row.name}</Link></li>"
+  ],
+  [
+    null,
+    "a.tsx",
+    "import { CarIcon } from \"@grandline/ui\"; import { HugeiconsIcon } from \"@hugeicons/react\";"
+  ],
+  [null, "a.css", ".layout {color:var(--brand)}"],
+  [
+    null,
+    "index.tsx",
+    "<MarketplaceHero><a className=\"button\">Explore vehicle hire</a></MarketplaceHero>"
+  ],
+  ["staff-uuid", "staff.tsx", "<li>{item[\"id\"]}</li>"],
+  [
+    "card-action",
+    "provider-card.tsx",
+    "<a className=\"button\">View provider</a>"
+  ],
+  ["button-style", "style.css", ".custom-button {color:blue}"],
+  ["design-token", "a.tsx", "<style>{`:root{--brand:red}`}</style>"],
+  ["card-action", "a.tsx", "<ListingCard actionLabel=\"View details\" />"],
+  [
+    "staff-uuid",
+    "staff.tsx",
+    "<div className=\"row\"><span>{application.id}</span></div>"
+  ],
+  [null, "staff.tsx", "<article><p>{selected.id}</p></article>"],
+  ["button-style", "a.tsx", "<button className=\"bg-red-500\">Delete</button>"],
+  ["box-shadow", "a.tsx", "<div className=\"shadow-lg\" />"],
+  ["icon-import", "a.tsx", "import { SearchIcon } from \"./local\";"],
+  [
+    "button-style",
+    "theme.css",
+    ".primary-cta:hover {color: red}",
+    ["card.tsx", "<Button className=\"primary-cta\">Next</Button>"]
+  ],
+  [
+    null,
+    "theme.css",
+    ".wrapper {display:flex}",
+    ["list.tsx", "<div className=\"wrapper\"><button>OK</button></div>"]
+  ]
+]

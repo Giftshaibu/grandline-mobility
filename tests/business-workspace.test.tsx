@@ -144,8 +144,10 @@ describe("business billing and staff controls", () => {
         },
       };
     });
-    renderStaff(<StaffApplications />);
-    fireEvent.click(await screen.findByText("Review provider"));
+    await renderStaff(<StaffApplications />);
+    fireEvent.click(
+      await screen.findByRole("link", { name: /Test workshop/ }),
+    );
     fireEvent.change(
       await screen.findByLabelText("Decision / publication reason"),
       {
@@ -165,7 +167,7 @@ describe("business billing and staff controls", () => {
     await screen.findByText("Staff must verify payment before publication.");
     expect(
       screen.queryByText(
-        "Published after approval and verified-payment checks.",
+        "Published. Review and payment status are tracked separately.",
       ),
     ).not.toBeInTheDocument();
   });

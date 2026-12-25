@@ -20,7 +20,7 @@ it("retains route summaries and manual-location guidance on map failure", async 
       onLocation={vi.fn()}
     />,
   );
-  fireEvent.click(screen.getByText("Open Google Maps"));
+  fireEvent.click(screen.getByText("Show map"));
   expect(
     await screen.findByText("Map unavailable. Type your locations instead."),
   ).toBeVisible();

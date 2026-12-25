@@ -9,29 +9,54 @@ import {
 import { AuthSession, type Session } from "./auth-session";
 import { BusinessBillingPanel } from "./business-billing-panel";
 import { liveMobility } from "../lib/config";
+import { AccountTabs } from "@grandline/ui/account";
+const statusLabel: Record<string, string> = {
+  draft: "Draft",
+  changes_requested: "Changes requested",
+  pending: "In review",
+  approved: "Approved",
+  rejected: "Not approved",
+};
 export function BusinessDashboard() {
   return (
     <section className="wrap section">
-      <h1 className="directory-title">My listings</h1>
-      <p>
-        View your listings, edit details and photos, or remove a listing from
-        public browsing.
-      </p>
+      <div className="owner-heading">
+        <h1 className="directory-title">My listings</h1>
+        {liveMobility && (
+          <a className="button" href="/list">
+            List your offering
+          </a>
+        )}
+      </div>
       {liveMobility ? (
         <AuthSession>
           {(session) => (
-            <>
-              <NotificationInbox session={session} />
-              <EnquiryInbox session={session} product="mobility" />
-              <OwnerApplications session={session} />
-            </>
+            <AccountTabs
+              path="/my-businesses"
+              tabs={[
+                {
+                  id: "listings",
+                  label: "Listings",
+                  content: <OwnerApplications session={session} />,
+                },
+                {
+                  id: "enquiries",
+                  label: "Enquiries",
+                  content: (
+                    <EnquiryInbox session={session} product="mobility" />
+                  ),
+                },
+                {
+                  id: "notifications",
+                  label: "Notifications",
+                  content: <NotificationInbox session={session} />,
+                },
+              ]}
+            />
           )}
         </AuthSession>
       ) : (
-        <p>
-          Saved applications and billing are not enabled on this deployment.{" "}
-          <a href="/list">Check listing availability</a>.
-        </p>
+        <p>Listing management is not available right now.</p>
       )}
     </section>
   );
@@ -70,81 +95,94 @@ function OwnerApplications({ session }: { session: Session }) {
   }, []);
   return (
     <>
-      <div className="application-actions">
-        <a className="button" href="/list">
-          Prepare a business application
-        </a>
-        <button
-          type="button"
-          className="button secondary"
-          disabled={busy}
-          onClick={() => void load()}
-        >
-          Refresh applications
-        </button>
-        {session.staff && <a href="/staff">Staff review workspace</a>}
-      </div>
-      {message && <p role="alert">{message}</p>}
-      {!busy && !message && !applications.length && (
-        <p>
-          No saved applications yet. Explore the listing flow and explicitly
-          save your first draft.
+      {message && (
+        <p role="alert">
+          {message}{" "}
+          <button
+            type="button"
+            className="text-action"
+            disabled={busy}
+            onClick={() => void load()}
+          >
+            Retry
+          </button>
         </p>
       )}
-      {applications.map((application) => (
-        <article className="review-panel" key={application.id}>
-          <h2>
-            {typeof application.payload["name"] === "string" &&
+      {!busy && !message && !applications.length && (
+        <p>No listings yet.</p>
+      )}
+      <ul className="owner-list">
+        {applications.map((application) => {
+          const name =
+            typeof application.payload["name"] === "string" &&
             application.payload["name"]
               ? application.payload["name"]
-              : "Untitled business"}
-          </h2>
-          <p>
-            Status: <strong>{application.status.replaceAll("_", " ")}</strong> ·
-            Revision {application.version}
-          </p>
-
-          {application.publication?.published && (
-            <p>
-              <a
-                href={`/${String(application.publication.kind ?? application.payload["type"])}/${encodeURIComponent(application.publication.slug)}`}
-              >
-                View published profile
-              </a>
-            </p>
-          )}
-          {application.events
-            .filter((event) => event.reason)
-            .slice(0, 3)
-            .map((event, index) => (
-              <p key={index}>
-                {event.action}: {event.reason}
-              </p>
-            ))}
-          <div className="application-actions">
-            <OwnerListingActions
-              application={application}
-              session={session}
-              product="mobility"
-              editPath={`/list?application=${encodeURIComponent(application.id)}`}
-              onChanged={(updated) =>
-                setApplications((items) =>
-                  items.map((item) =>
-                    item.id === updated.id ? updated : item,
-                  ),
-                )
-              }
-            />
-            <button
-              type="button"
-              className="button secondary"
-              onClick={() => setSelected(application.businessId)}
-            >
-              View billing
-            </button>
-          </div>
-        </article>
-      ))}
+              : "Untitled listing";
+          const reason =
+            application.status === "changes_requested" ||
+            application.status === "rejected"
+              ? application.events.find((event) => event.reason)?.reason
+              : undefined;
+          return (
+            <li className="owner-row" key={application.id}>
+              <div className="owner-row-main">
+                <h2>
+                  {application.publication?.published ? (
+                    <a
+                      href={`/${String(application.publication.kind ?? application.payload["type"])}/${encodeURIComponent(application.publication.slug)}`}
+                    >
+                      {name}
+                    </a>
+                  ) : (
+                    name
+                  )}
+                </h2>
+                <p className="staff-muted">
+                  {statusLabel[application.status] ?? application.status}
+                  {application.publication?.published ? " · Live" : ""}
+                </p>
+                {reason && <p className="field-hint">{reason}</p>}
+              </div>
+              <div className="owner-row-actions">
+                <OwnerListingActions
+                  application={application}
+                  session={session}
+                  product="mobility"
+                  editPath={`/list?application=${encodeURIComponent(application.id)}`}
+                  onChanged={(updated) =>
+                    setApplications((items) =>
+                      items.map((item) =>
+                        item.id === updated.id ? updated : item,
+                      ),
+                    )
+                  }
+                />
+                <button
+                  type="button"
+                  className="text-action"
+                  aria-expanded={selected === application.businessId}
+                  onClick={() =>
+                    setSelected((current) =>
+                      current === application.businessId
+                        ? ""
+                        : application.businessId,
+                    )
+                  }
+                >
+                  Billing
+                </button>
+              </div>
+              {selected === application.businessId && (
+                <BusinessBillingPanel
+                  key={selected}
+                  businessId={selected}
+                  session={session}
+                />
+              )}
+            </li>
+          );
+        })}
+      </ul>
       {cursor && (
         <button
           type="button"
@@ -152,16 +190,14 @@ function OwnerApplications({ session }: { session: Session }) {
           disabled={busy}
           onClick={() => void load(cursor)}
         >
-          Load more applications
+          Load more
         </button>
       )}
-      {busy && <p role="status">Loading your applications…</p>}
-      {selected && (
-        <BusinessBillingPanel
-          key={selected}
-          businessId={selected}
-          session={session}
-        />
+      {busy && <p role="status">Loading your listings…</p>}
+      {session.staff && (
+        <p>
+          <a href="/staff">Staff workspace</a>
+        </p>
       )}
     </>
   );

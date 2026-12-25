@@ -13,7 +13,7 @@ it("supports supplied heavy-duty capacity without a rental availability claim", 
   });
   render(<MobilityCard entry={entry} />);
   expect(screen.getByText("12,000 kg carrying capacity")).toBeVisible();
-  expect(screen.getByRole("link", { name: "View details" })).toHaveAttribute(
+  expect(screen.getByRole("link")).toHaveAttribute(
     "href",
     "/heavy-duty/fixture-hire",
   );

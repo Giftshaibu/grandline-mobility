@@ -1,7 +1,16 @@
 import { render, screen } from "@testing-library/react";
 import { describe, it, expect, vi } from "vitest";
 import { Availability } from "../src/components/availability";
-import { Enquiry } from "../src/components/enquiry";
+import { useEnquiry } from "../src/components/enquiry";
+function Enquiry() {
+  const enquiry = useEnquiry(undefined);
+  return (
+    <>
+      {enquiry.button}
+      {enquiry.dialog}
+    </>
+  );
+}
 describe("honest integration states", () => {
   it("shows unavailable support without claiming zero results", () => {
     render(<Availability result={{ state: "unavailable" }} />);
@@ -30,14 +39,9 @@ describe("honest integration states", () => {
     render(<Availability result={{ state: "not-found" }} />);
     expect(screen.getByText("Listing not found")).toBeVisible();
   });
-  it("disables enquiry fields and never claims submission", () => {
+  it("offers no enquiry form when enquiries are unavailable", () => {
     render(<Enquiry />);
-    expect(
-      screen.getByRole("button", { name: "Enquiries unavailable" }),
-    ).toBeDisabled();
-    expect(screen.getByLabelText("Your name")).toBeDisabled();
-    expect(
-      screen.getByText(/Nothing entered here is sent or saved/),
-    ).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Enquire" })).toBeNull();
+    expect(screen.queryByLabelText("Your name")).toBeNull();
   });
 });

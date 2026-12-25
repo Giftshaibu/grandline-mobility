@@ -1,45 +1,37 @@
-import { useId, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { ActionDialog } from "@grandline/ui";
 import { z } from "zod";
 import { directory } from "../lib/directory";
 import { enquirySchema } from "../lib/contracts";
 import { businessRequest } from "../lib/business-api";
 import { AuthSession, type Session } from "./auth-session";
-export function Enquiry({ listingId }: { listingId?: string | undefined }) {
-  const note = useId();
-  if (directory.supported && listingId)
-    return (
-      <AuthSession>
-        {(session) => <LiveEnquiry listingId={listingId} session={session} />}
-      </AuthSession>
-    );
-  return (
-    <section className="enquiry-panel" aria-labelledby={`${note}-title`}>
-      <h2 id={`${note}-title`}>Send an enquiry</h2>
-      <p id={note}>
-        Enquiries are unavailable for this preview. Nothing entered here is sent
-        or saved.
-      </p>
-      <form onSubmit={(event) => event.preventDefault()}>
-        <fieldset disabled aria-describedby={note}>
-          <label>
-            Your name
-            <input autoComplete="name" name="name" />
-          </label>
-          <label>
-            Email address
-            <input type="email" autoComplete="email" name="email" />
-          </label>
-          <label>
-            How can the provider help?
-            <textarea name="message" rows={4} />
-          </label>
-          <button className="button" type="submit">
-            Enquiries unavailable
-          </button>
-        </fieldset>
-      </form>
-    </section>
-  );
+/**
+ * Contextual enquiry: one Enquire action opening the shared dialog.
+ * Returns nothing to render when enquiries are unavailable for the listing.
+ */
+export function useEnquiry(listingId?: string | undefined) {
+  const [open, setOpen] = useState(false);
+  const available = directory.supported && !!listingId;
+  return {
+    available,
+    button: available && listingId ? (
+      <button className="button" type="button" onClick={() => setOpen(true)}>
+        Enquire
+      </button>
+    ) : null,
+    dialog: available && listingId ? (
+      <ActionDialog
+        open={open}
+        onClose={() => setOpen(false)}
+        title="Send an enquiry"
+        description="Your details go privately to this listing. An enquiry is not a booking."
+      >
+        <AuthSession>
+          {(session) => <LiveEnquiry listingId={listingId} session={session} />}
+        </AuthSession>
+      </ActionDialog>
+    ) : null,
+  };
 }
 function LiveEnquiry({
   listingId,
@@ -90,11 +82,9 @@ function LiveEnquiry({
     }
   }
   return (
-    <section className="enquiry-panel">
-      <h2>Send a transport enquiry</h2>
-      <p>Your contact details are shared privately for this enquiry.</p>
+    <div className="enquiry-form">
       {receipt ? (
-        <p role="status">Enquiry received. Reference: {receipt}</p>
+        <p role="status">Enquiry sent. Reference: {receipt}</p>
       ) : (
         <form
           ref={root}
@@ -143,6 +133,6 @@ function LiveEnquiry({
           {error && <p role="alert">{error}</p>}
         </form>
       )}
-    </section>
+    </div>
   );
 }

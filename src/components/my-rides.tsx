@@ -1,26 +1,29 @@
+import { StaffWorkspace } from "@grandline/ui";
+import { RideRow } from "./ride-record";
 import { useEffect, useState } from "react";
 import { AuthSession, type Session } from "./auth-session";
 import { businessRequest } from "../lib/business-api";
 import { liveRides } from "../lib/config";
-import {
-  rideCapability,
-  ridePage,
-  malawiTime,
-  type Ride,
-} from "../lib/ride-api";
+import { rideCapability, ridePage, type Ride } from "../lib/ride-api";
 export function MyRides() {
   return (
-    <section className="wrap section">
-      <h1>My ride requests</h1>
-      <p>
-        <a href="/ride">Plan a bike or taxi journey</a>
-      </p>
-      {liveRides ? (
-        <AuthSession>{(session) => <Requests session={session} />}</AuthSession>
-      ) : (
-        <p>Saved ride requests are not enabled on this deployment.</p>
-      )}
-    </section>
+    <StaffWorkspace personal>
+      <section className="staff-workspace">
+        <h1 className="mb-7 font-display text-3xl font-bold tracking-[-0.02em] sm:text-4xl">
+          My ride requests
+        </h1>
+        <p>
+          <a href="/ride">Plan a bike or taxi journey</a>
+        </p>
+        {liveRides ? (
+          <AuthSession>
+            {(session) => <Requests session={session} />}
+          </AuthSession>
+        ) : (
+          <p>Saved ride requests are not enabled on this deployment.</p>
+        )}
+      </section>
+    </StaffWorkspace>
   );
 }
 function Requests({ session }: { session: Session }) {
@@ -74,23 +77,15 @@ function Requests({ session }: { session: Session }) {
           ready.
         </p>
       )}
-      <div className="ride-request-list">
+      <ul className="grandline-record-list">
         {items.map((ride) => (
-          <article key={ride.id}>
-            <span className="status-tag">
-              {ride.status.replaceAll("-", " ")}
-            </span>
-            <h2>
-              <a href={`/ride?type=${ride.kind}&request=${ride.id}`}>
-                {ride.pickup.address} → {ride.destination.address}
-              </a>
-            </h2>
-            <p>
-              {ride.kind} · {malawiTime(ride.createdAt)}
-            </p>
-          </article>
+          <li key={ride.id}>
+            <a href={`/ride?type=${ride.kind}&request=${ride.id}`}>
+              <RideRow ride={ride} />
+            </a>
+          </li>
         ))}
-      </div>
+      </ul>
       {cursor && (
         <button
           type="button"

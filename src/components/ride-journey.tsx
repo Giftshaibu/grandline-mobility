@@ -27,11 +27,6 @@ export function RideJourney({
   }, [kind]);
   const form = (
     <>
-      <div className="ride-mobile-summary" aria-label="Journey summary">
-        <span>From: {draft.pickup.address || "Choose pickup"}</span>
-        <span>To: {draft.destination.address || "Choose destination"}</span>
-      </div>
-
       <div className="ride-layout">
         <RideForm
           draft={draft}
@@ -71,7 +66,7 @@ export function RideJourney({
               select(undefined, kind);
             }}
           >
-            New journey / reset
+            New journey
           </button>
         </nav>
       </div>

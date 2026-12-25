@@ -5,6 +5,13 @@ import {
   ApplicationValidation,
   type ApplicationErrors,
 } from "./application-fields";
+import {
+  DraftButtons,
+  DraftFeedback,
+  DraftOutcome,
+  draftNote,
+  useDraft,
+} from "./live-application-actions";
 export function ApplicationWizard({
   title,
   steps,
@@ -13,7 +20,7 @@ export function ApplicationWizard({
   renderReview,
   onReset,
   fees,
-  liveActions,
+  live,
 }: {
   title: string;
   steps: string[];
@@ -22,8 +29,9 @@ export function ApplicationWizard({
   renderReview: (edit: (step: number) => void) => ReactNode;
   onReset: () => void;
   fees: ReactNode;
-  liveActions?: ((review: boolean) => ReactNode) | undefined;
+  live: boolean;
 }) {
+  const draft = useDraft();
   const [step, setStep] = useState(0);
   const [errors, setErrors] = useState<ApplicationErrors>({});
   const [ready, setReady] = useState(false);
@@ -81,27 +89,34 @@ export function ApplicationWizard({
     setEditing(true);
     move(next);
   };
-  if (!liveActions) return <section className="wrap section application-page"><div className="application-intro"><h1 className="directory-title">{title}</h1><p>New listings are temporarily unavailable. Please check back soon.</p><a className="button secondary" href="/">Browse listings</a></div></section>;
+  if (!live)
+    return (
+      <section className="wrap section application-page">
+        <h1 className="directory-title">{title}</h1>
+        <p>New listings are temporarily unavailable.</p>
+        <a className="button secondary" href="/">
+          Browse listings
+        </a>
+      </section>
+    );
+  const outcome = <DraftOutcome />;
   return (
     <section className="wrap section application-page">
-      <nav className="breadcrumb" aria-label="Breadcrumb">
-        <a href="/">Home</a>
-        <span>/</span>
-        <span>Listing application</span>
-      </nav>
-      <div className="application-intro">
-        <span className="status-tag">
-          {"Business application"}
-        </span>
-        <h1 className="directory-title">{title}</h1>
-        <p>
-          {"Prepare your business profile, save a private draft when ready and submit it for staff review. Your listing goes live after submission while staff review it; payment is tracked separately."}
-        </p>
-        <p className="local-preview-note">
-          {"Unsaved changes stay in memory. Save explicitly before leaving. Reset clears only this local form, not saved server records."}
-        </p>
-      </div>
-      <ListingLayout steps={steps} current={step} onSelect={move}>
+      {draft.kind === "ready" &&
+      draft.application &&
+      ["pending", "approved", "rejected"].includes(draft.application.status) ? (
+        <>
+          <h1 className="directory-title">{title}</h1>
+          {outcome}
+        </>
+      ) : (
+      <ListingLayout
+        title={title}
+        steps={steps}
+        current={step}
+        onSelect={move}
+        savedNote={draftNote(draft)}
+      >
       <div className="application-layout">
         <ApplicationValidation.Provider
           value={{
@@ -123,14 +138,9 @@ export function ApplicationWizard({
               if (ready && step < last) advance();
             }}
           >
-            <div className="application-step-heading">
-              <p>
-                Step {step + 1} of {steps.length}
-              </p>
-              <h2 ref={heading} tabIndex={-1}>
-                {steps[step]}
-              </h2>
-            </div>
+            <h2 className="application-step-title" ref={heading} tabIndex={-1}>
+              {steps[step]}
+            </h2>
             {Object.keys(errors).length > 0 && (
               <p className="field-error" role="alert">
                 Check the highlighted fields before continuing.
@@ -139,9 +149,10 @@ export function ApplicationWizard({
             <fieldset disabled={!ready} className="application-step-fields">
               {step === last ? renderReview(edit) : renderStep(step)}
             </fieldset>
-            {liveActions?.(step === last)}
-            <div className="application-actions">
+            {step === last && fees}
+            <div className="grandline-wizard-actions">
               <Button
+                data-step-action="back"
                 variant="secondary"
                 type="button"
                 disabled={!ready || step === 0}
@@ -149,38 +160,46 @@ export function ApplicationWizard({
               >
                 Back
               </Button>
+              {step === last && <DraftButtons review action="primary" />}
               {step < last && (
-                <Button type="submit" disabled={!ready}>
+                <Button type="submit" data-step-action="next" disabled={!ready}>
                   {editing
-                    ? "Save changes & return to review"
+                    ? "Return to review"
                     : step === last - 1
-                      ? "Review application"
+                      ? "Review"
                       : "Continue"}
                 </Button>
               )}
-              <Button
-                variant="text" className="reset-draft"
-                type="button"
-                disabled={!ready}
-                onClick={() => {
-                  onReset();
-                  setEditing(false);
-                  move(0);
-                }}
-              >
-                Reset draft
-              </Button>
+              <DraftButtons review={step === last} action="secondary" />
             </div>
+            <DraftFeedback />
+            <Button
+              variant="text"
+              className="grandline-wizard-clear"
+              type="button"
+              disabled={!ready}
+              onClick={() => {
+                if (
+                  !window.confirm(
+                    "Clear this form? Saved drafts are not deleted.",
+                  )
+                )
+                  return;
+                onReset();
+                setEditing(false);
+                move(0);
+              }}
+            >
+              Clear form
+            </Button>
             <noscript>
-              <p>
-                JavaScript is required to complete this application.
-              </p>
+              <p>JavaScript is required to complete this listing.</p>
             </noscript>
           </form>
         </ApplicationValidation.Provider>
-        {step === last && fees}
       </div>
       </ListingLayout>
+      )}
     </section>
   );
 }

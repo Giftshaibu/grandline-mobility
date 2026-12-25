@@ -103,11 +103,8 @@ export function useSavedApplication(
     await businessRequest("/users/me", z.unknown(), token, "PUT");
     const result = await businessRequest("/businesses", businessPage, token);
     setBusinesses(result.items);
-    setMessage(
-      result.nextCursor
-        ? "Showing the first 20 businesses. Resume additional applications from My businesses."
-        : "Choose a business, or save as a new business.",
-    );
+    if (result.nextCursor)
+      setMessage("Showing your first 20 businesses. Open others from My listings.");
   }
   async function resume(token: TokenSource) {
     if (!selected) throw new Error("Choose a saved application.");
@@ -127,7 +124,7 @@ export function useSavedApplication(
     onRestore(restored.draft);
     slots.current.clear();
     setMessage(
-      "Saved application loaded. Local changes are not saved automatically.",
+      "Draft loaded.",
     );
   }
   async function retryPhoto(token: TokenSource, file: File) {

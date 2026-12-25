@@ -72,7 +72,7 @@ export function StaffEnquiries({
               section(product === "services" ? "requests" : "bookings")
             }
           >
-            View enquiries
+            View all
           </button>
         ) : (
           <button
@@ -85,9 +85,6 @@ export function StaffEnquiries({
           </button>
         )}
       </div>
-      <p className="staff-muted">
-        Marketplace enquiries do not confirm an appointment or booking.
-      </p>
       {!preview && !search.record && (
         <form
           className="staff-toolbar"
@@ -124,10 +121,11 @@ export function StaffEnquiries({
       )}
       {data && !query.isError && (
         <>
-          <p className="staff-reference">
-            Showing up to {data.limit} latest enquiries. Times shown in Malawi
-            time.
-          </p>
+          {!preview && (
+            <p className="staff-reference">
+              Latest {data.limit} · Malawi time
+            </p>
+          )}
           {search.record && !preview ? (
             <>
               <button
@@ -169,16 +167,10 @@ export function StaffEnquiries({
               )}
               <ul className="staff-list">
                 {(preview ? filtered.slice(0, 4) : filtered).map((item) => (
-                  <li className="staff-row" key={item.id}>
-                    <div>
-                      <h3>{item.listingName}</h3>
-                      <p>
-                        {item.name} · {date(item.createdAt)}
-                      </p>
-                      <span className="staff-reference">{item.id}</span>
-                    </div>
+                  <li key={item.id}>
                     <button
-                      className="button secondary"
+                      type="button"
+                      className="staff-row staff-row-link"
                       onClick={() =>
                         update({
                           section:
@@ -189,7 +181,12 @@ export function StaffEnquiries({
                         })
                       }
                     >
-                      Review enquiry
+                      <span>
+                        <strong>{item.listingName}</strong>
+                        <span className="staff-muted">
+                          {item.name} · {date(item.createdAt)}
+                        </span>
+                      </span>
                     </button>
                   </li>
                 ))}
@@ -238,13 +235,9 @@ export function StaffOverview({
               })
             }
           >
-            View queue
+            View all
           </button>
         </div>
-        <p className="staff-muted">
-          Review provider details before deciding whether to approve. Approval
-          and publication are separate.
-        </p>
         {query.isPending && <p role="status">Loading provider queue…</p>}
         {query.isError && (
           <div role="alert">
@@ -260,20 +253,14 @@ export function StaffOverview({
         {query.data && !query.isError && (
           <>
             {!query.data.items.length && (
-              <p>No pending providers in this queue.</p>
+              <p>Nothing awaiting review.</p>
             )}
             <ul className="staff-list">
               {query.data.items.slice(0, 4).map((item) => (
-                <li className="staff-row" key={item.id}>
-                  <div>
-                    <h3>
-                      {String(item.payload["name"] || "Untitled provider")}
-                    </h3>
-                    <p className="staff-reference">{item.slug ?? item.id}</p>
-                    <span className="staff-status">Awaiting review</span>
-                  </div>
+                <li key={item.id}>
                   <button
-                    className="button secondary"
+                    type="button"
+                    className="staff-row staff-row-link"
                     onClick={() =>
                       update({
                         section: "providers",
@@ -284,16 +271,14 @@ export function StaffOverview({
                       })
                     }
                   >
-                    Review provider
+                    <strong>
+                      {String(item.payload["name"] || "Untitled provider")}
+                    </strong>
+                    <span className="staff-status">Awaiting review</span>
                   </button>
                 </li>
               ))}
             </ul>
-            {query.data.nextCursor && (
-              <p className="staff-muted">
-                More providers are available in the queue.
-              </p>
-            )}
           </>
         )}
       </section>

@@ -6,10 +6,10 @@ import {
   RouterProvider,
 } from "@tanstack/react-router";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render } from "@testing-library/react";
+import { act, render } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { parseStaffSearch } from "../src/lib/staff-search";
-export function renderStaff(
+export async function renderStaff(
   children: ReactNode,
   initial = "/staff?section=providers",
 ) {
@@ -30,6 +30,10 @@ export function renderStaff(
     routeTree: root.addChildren([route]),
     history: createMemoryHistory({ initialEntries: [initial] }),
   });
-  const result = render(<RouterProvider router={router} />);
+  await router.load();
+  let result!: ReturnType<typeof render>;
+  await act(async () => {
+    result = render(<RouterProvider router={router} />);
+  });
   return { ...result, router, client };
 }

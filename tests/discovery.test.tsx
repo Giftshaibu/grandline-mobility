@@ -9,7 +9,7 @@ it("validates and renders hire pricing and passenger capacity", () => {
   render(<MobilityCard entry={entrySchema.parse(hire)} />);
   expect(screen.getByText("MWK 50,000 / day")).toBeVisible();
   expect(screen.getByText("5 passengers")).toBeVisible();
-  expect(screen.getByRole("link", { name: "View details" })).toHaveAttribute(
+  expect(screen.getByRole("link")).toHaveAttribute(
     "href",
     "/hire/fixture-hire",
   );

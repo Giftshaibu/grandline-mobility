@@ -4,12 +4,12 @@ export function ListingCallout() {
   return (
     <aside className="listing-callout">
       <div>
-        <h2>Bring your business to Grandline</h2>
+        <h2>Have transport to list?</h2>
         <p>
-          {liveMobility ? "List your business or offering now. It can go live while staff review it, with payment tracked separately." : "New listing registration is temporarily unavailable. Please check back soon."}
+          {liveMobility ? "Add your details and photos, then send your listing for review in a few guided steps." : "New listing registration is temporarily unavailable. Please check back soon."}
         </p>
       </div>
-      {liveMobility && <a className="button" href={listingAction.href}>{listingAction.label} →</a>}
+      {liveMobility && <a className="button" href={listingAction.href}>{listingAction.label}</a>}
     </aside>
   );
 }

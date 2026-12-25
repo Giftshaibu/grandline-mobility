@@ -20,30 +20,6 @@ const information = {
     shortcutLabel: "Plan a ride",
   },
 };
-export function EcosystemNavigation() {
-  return (
-    <nav className="wrap ecosystem-switcher" aria-label="Grandline sites">
-      <span className="ecosystem-switcher-label">Explore Grandline</span>
-      {ecosystem
-        .filter((site) => site.url)
-        .map((site) =>
-          site.label === productName ? (
-            <span
-              key={site.label}
-              className="ecosystem-current"
-              aria-current="page"
-            >
-              {site.label}
-            </span>
-          ) : (
-            <a key={site.label} href={site.url}>
-              {site.label} <span aria-hidden="true">↗</span>
-            </a>
-          ),
-        )}
-    </nav>
-  );
-}
 export function EcosystemDiscovery() {
   const sites = ecosystem.filter(
     (site) => site.label !== productName && site.url,

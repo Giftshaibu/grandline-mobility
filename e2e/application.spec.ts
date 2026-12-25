@@ -1,4 +1,7 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./fixtures";
+test.use({
+  baseURL: `http://127.0.0.1:${process.env.PLAYWRIGHT_APPLICATION_PORT ?? "4402"}`,
+});
 const cases = [
   {
     type: "taxi-operator",
@@ -118,10 +121,13 @@ for (const item of cases)
       .fill("Test Applicant");
     await page.getByLabel("Contact phone").fill("+2651234567");
     await page.getByLabel("Contact email").fill("operator@example.test");
-    await page.getByRole("button", { name: "Review application" }).click();
+    await page.getByRole("button", { name: "Review", exact: true }).click();
     await expect(
-      page.getByRole("button", { name: "Submission unavailable", exact: true }),
-    ).toBeDisabled();
+      page.getByRole("button", { name: "Submit listing", exact: true }),
+    ).toHaveCount(0);
+    await expect(
+      page.getByRole("button", { name: "Save draft", exact: true }),
+    ).toHaveCount(0);
     await expect(page.getByText(item.title, { exact: true })).toBeVisible();
     await expect(
       page.getByRole("complementary", { name: "Monthly listing fee guidance" }),
@@ -136,12 +142,19 @@ for (const item of cases)
       await page
         .getByRole("button", { name: "Edit listing type", exact: true })
         .click();
+      let typeWarning = "";
+      page.once("dialog", (dialog) => {
+        typeWarning = dialog.message();
+        void dialog.dismiss();
+      });
+      await page.getByLabel("Listing type", { exact: true }).selectOption("logistics");
+      expect(typeWarning).toContain("clears offering details and selected photos");
+      await expect(page.getByLabel("Listing type", { exact: true })).toHaveValue("hire");
+      page.once("dialog", (dialog) => void dialog.accept());
       await page
         .getByLabel("Listing type", { exact: true })
         .selectOption("logistics");
-      await page
-        .getByRole("button", { name: "Save changes & return to review" })
-        .click();
+      await page.getByRole("button", { name: "Return to review" }).click();
       await expect(page.getByLabel("Transport service title")).toBeFocused();
       await expect(
         page.getByLabel("Vehicle make", { exact: true }),
@@ -153,9 +166,7 @@ for (const item of cases)
       await page
         .getByLabel("Cargo types and service details")
         .fill("Transport packaged goods between the listed service areas.");
-      await page
-        .getByRole("button", { name: "Save changes & return to review" })
-        .click();
+      await page.getByRole("button", { name: "Return to review" }).click();
       await expect(
         page.getByText("Test Mobility Business", { exact: true }),
       ).toBeVisible();
@@ -173,7 +184,9 @@ for (const item of cases)
         path: info.outputPath("bike-application-review.png"),
         fullPage: true,
       });
-      await page.getByRole("button", { name: "Reset draft" }).click();
+      page.once("dialog", (dialog) => void dialog.accept());
+      await expect(page.locator(".draft-controls")).toHaveCount(0);
+      await page.getByRole("button", { name: "Clear form" }).click();
       await expect(
         page.getByLabel("Listing type", { exact: true }),
       ).toHaveValue("");
@@ -204,6 +217,22 @@ test("listing preview is disabled without JavaScript and linked in navigation", 
       .getByRole("link", { name: "List your offering", exact: true })
       .click();
   await expect(page).toHaveURL(/\/list$/);
+});
+
+test("switching an empty listing type needs no confirmation", async ({ page }) => {
+  const dialogs: string[] = [];
+  page.on("dialog", async (dialog) => {
+    dialogs.push(dialog.message());
+    await dialog.dismiss();
+  });
+  await page.goto("/list", { waitUntil: "domcontentloaded" });
+  await expect(page.locator("html")).toHaveAttribute("data-app-ready", "true");
+  const type = page.getByLabel("Listing type", { exact: true });
+  for (const item of cases) {
+    await type.selectOption(item.type);
+    await expect(type).toHaveValue(item.type);
+  }
+  expect(dialogs).toEqual([]);
 });
 
 test("page exit clears the temporary application draft", async ({ page }) => {

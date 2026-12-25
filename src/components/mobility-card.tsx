@@ -1,40 +1,31 @@
-import { CatalogueCardFrame, CatalogueImage, CatalogueCardBody, CatalogueTitle, CataloguePrice } from "@grandline/ui";
+import { CatalogueCard } from "@grandline/ui";
 import type { Entry } from "../lib/contracts";
 export function MobilityCard({ entry }: { entry: Entry }) {
+  const capacity =
+    (entry.kind === "hire" ||
+      entry.kind === "bike-operator" ||
+      entry.kind === "taxi-operator") &&
+    entry.passengerCapacity
+      ? `${entry.passengerCapacity} passengers`
+      : (entry.kind === "commercial" || entry.kind === "heavy-duty") &&
+          entry.cargoCapacityKg !== undefined
+        ? `${entry.cargoCapacityKg.toLocaleString()} kg carrying capacity`
+        : entry.kind === "logistics"
+          ? entry.serviceAreas.join(" · ")
+          : undefined;
   return (
-    <CatalogueCardFrame className="entry-card">
-      <CatalogueImage src={entry.images[0]} alt={entry.title} />
-      <CatalogueCardBody>
-        {entry.reviewStatus === "pending" && <p className="grandline-public-review">Pending review</p>}
-        <CatalogueTitle>
-          <a href={`/${entry.kind}/${encodeURIComponent(entry.slug)}`}>
-            {entry.title}
-          </a>
-        </CatalogueTitle>
-        <p className="grandline-card-meta">
-          {entry.location} · {entry.provider.name}
-        </p>
-        {entry.price && (
-          <div className="grandline-card-price-row"><CataloguePrice>MWK {entry.price.amount.toLocaleString("en-MW")} / {entry.price.unit}</CataloguePrice></div>
-        )}
-        {(entry.kind === "hire" ||
-          entry.kind === "bike-operator" ||
-          entry.kind === "taxi-operator") &&
-          entry.passengerCapacity && (
-            <p>{entry.passengerCapacity} passengers</p>
-          )}
-        {(entry.kind === "commercial" || entry.kind === "heavy-duty") &&
-          entry.cargoCapacityKg !== undefined && (
-            <p>{entry.cargoCapacityKg.toLocaleString()} kg carrying capacity</p>
-          )}
-        {entry.kind === "logistics" && <p>{entry.serviceAreas.join(" · ")}</p>}
-        <a
-          className="button secondary"
-          href={`/${entry.kind}/${encodeURIComponent(entry.slug)}`}
-        >
-          View details
-        </a>
-      </CatalogueCardBody>
-    </CatalogueCardFrame>
+    <CatalogueCard
+      href={`/${entry.kind}/${encodeURIComponent(entry.slug)}`}
+      title={entry.title}
+      image={entry.images[0]}
+      status={entry.reviewStatus === "pending" ? "Pending review" : undefined}
+      meta={`${entry.location} · ${entry.provider.name}`}
+      price={
+        entry.price
+          ? `MWK ${entry.price.amount.toLocaleString("en-MW")} / ${entry.price.unit}`
+          : undefined
+      }
+      facts={[capacity]}
+    />
   );
 }

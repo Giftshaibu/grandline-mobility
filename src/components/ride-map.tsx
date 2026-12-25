@@ -94,34 +94,17 @@ export function RideMap({
   useEffect(() => {
     handle.current?.points([pickup, destination]);
   }, [pickup, destination]);
+  if (!key) return null;
   return (
     <aside className="ride-map-panel" aria-label="Journey map">
-      <div className="ride-map-heading">
-        <h2>Your route</h2>
-        <span>Location confirmation</span>
-      </div>
       {!enabled && (
-        <div className="ride-map-fallback">
-          <h3>Where are you heading?</h3>
-          <p>
-            Enter pickup and destination addresses. Add a landmark so staff can
-            confirm the right place.
-          </p>
-          {key ? (
-            <button
-              type="button"
-              className="button secondary"
-              onClick={() => setEnabled(true)}
-            >
-              Open Google Maps
-            </button>
-          ) : (
-            <p>
-              Map search is not configured. You can continue with typed
-              locations.
-            </p>
-          )}
-        </div>
+        <button
+          type="button"
+          className="button secondary"
+          onClick={() => setEnabled(true)}
+        >
+          Show map
+        </button>
       )}
       <div
         ref={node}

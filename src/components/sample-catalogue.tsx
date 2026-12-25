@@ -34,7 +34,7 @@ export function SampleCatalogue({
         </label>
       </div>
       {entries.length ? (
-        <div className="cards">
+        <div className="grandline-catalogue-grid">
           {entries.map((entry) => (
             <article key={entry.slug} className="entry-card sample-card">
               <a

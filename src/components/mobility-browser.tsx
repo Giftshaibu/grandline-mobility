@@ -108,7 +108,7 @@ export function MobilityBrowser({
             "All categories"}{" "}
           · <a href={`/${kind}`}>Clear search</a>
         </p>
-        {result?.state === "unavailable" && !liveMobility ? (
+        {import.meta.env.DEV && result?.state === "unavailable" && !liveMobility ? (
           <SampleCatalogue search={search} kind={kind} />
         ) : (
           <Availability
@@ -125,7 +125,7 @@ export function MobilityBrowser({
         {result?.state === "ready" &&
           (entries.length ? (
             <>
-              <div className="cards">
+              <div className="grandline-catalogue-grid">
                 {entries.map((entry) => (
                   <MobilityCard key={entry.id} entry={entry} />
                 ))}

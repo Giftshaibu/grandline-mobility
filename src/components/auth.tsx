@@ -6,7 +6,7 @@ import DashboardSpeed01Icon from "@hugeicons/core-free-icons/DashboardSpeed01Ico
 import Mail01Icon from "@hugeicons/core-free-icons/Mail01Icon";
 import CheckmarkCircle02Icon from "@hugeicons/core-free-icons/CheckmarkCircle02Icon";
 import UserIcon from "@hugeicons/core-free-icons/UserIcon";
-import { WelcomeDialog, Button } from "@grandline/ui";
+import { HeaderSignIn, WelcomeDialog, Button } from "@grandline/ui";
 import { AccountMenu } from "@grandline/ui/account";
 import {
   ClerkProvider,
@@ -33,7 +33,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     children
   );
 }
-function ConfiguredAccount() {
+function ConfiguredAccount({header=false}:{header?:boolean}) {
   const { isLoaded, isSignedIn, has } = useAuth();
   if (!isLoaded) return <span className="muted">Loading account…</span>;
   return isSignedIn ? (
@@ -45,12 +45,13 @@ function ConfiguredAccount() {
     ]} />
   ) : (
     <SignInButton mode="modal">
-      <Button variant="secondary"><HugeiconsIcon icon={UserIcon} size={18} />Sign in</Button>
+      {header ? <HeaderSignIn/> : <Button variant="secondary"><HugeiconsIcon icon={UserIcon} size={18} />Sign in</Button>}
     </SignInButton>
   );
 }
-export function AccountControl() {
-  return clerkKey ? <ConfiguredAccount /> : <Button variant="secondary" disabled title="Sign in is temporarily unavailable">Sign in</Button>;
+
+export function AccountControl({header=false}:{header?:boolean}) {
+  return clerkKey ? <ConfiguredAccount header={header}/> : header ? <HeaderSignIn disabled title="Sign in is temporarily unavailable"/> : <Button variant="secondary" disabled title="Sign in is temporarily unavailable">Sign in</Button>;
 }
 
 const welcomeOptions = [

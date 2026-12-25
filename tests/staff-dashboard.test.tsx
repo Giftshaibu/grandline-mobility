@@ -78,7 +78,7 @@ beforeEach(() => {
 });
 describe("staff workspace", () => {
   it("shows genuine queue previews without inventing totals or workflow actions", async () => {
-    renderStaff(<StaffApplications />, "/staff");
+    await renderStaff(<StaffApplications />, "/staff");
     expect(
       await screen.findByText("Fixture Customer", { exact: false }),
     ).toBeVisible();
@@ -93,7 +93,7 @@ describe("staff workspace", () => {
   });
   it("does not show an empty account when the queue fails", async () => {
     request.mockRejectedValue(new Error("Network unavailable"));
-    renderStaff(<StaffApplications />);
+    await renderStaff(<StaffApplications />);
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "Provider queue could not load",
     );
@@ -104,8 +104,52 @@ describe("staff workspace", () => {
       screen.getByRole("button", { name: "Retry provider queue" }),
     ).toBeEnabled();
   });
+  it("keeps the reference and decision guidance out of the provider row", async () => {
+    await renderStaff(<StaffApplications />);
+    const review = await screen.findByRole("link", { name: /Fixture Workshop Pending/ });
+    const row = screen.getByRole("listitem");
+    expect(within(row).getByText("Fixture Workshop")).toBeVisible();
+    expect(within(row).getByText("Pending")).toBeVisible();
+    expect(within(row).getAllByRole("link")).toHaveLength(1);
+    expect(within(row).queryAllByRole("button")).toHaveLength(0);
+    expect(review).toHaveAttribute("href", expect.stringContaining(id));
+    expect(row.querySelector(".staff-reference")).toBeNull();
+    for (const reference of within(row).queryAllByText(id))
+      expect(reference).not.toBeVisible();
+    expect(screen.getByRole("button", { name: "Providers" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+    expect(
+      screen.queryByText(/Approval does not publish/),
+    ).not.toBeInTheDocument();
+    fireEvent.click(review);
+    const approve = await screen.findByRole("button", {
+      name: "Approve application",
+    });
+    const detail = within(screen.getByRole("article"));
+    expect(detail.getByText(id)).not.toBeVisible();
+    expect(detail.getAllByText("Fixture Workshop", { selector: "h2, dd" })).toHaveLength(1);
+    expect(detail.queryByText(/Publication:/)).not.toBeInTheDocument();
+    expect(screen.getByText("No photos")).toBeVisible();
+    expect(
+      screen.getByRole("button", { name: "Edit listing" }).closest("header"),
+    ).toContainElement(
+      screen.getByRole("button", { name: "Refresh provider" }),
+    );
+    expect(approve.parentElement).toContainElement(
+      screen.getByRole("button", { name: "Force approve and publish" }),
+    );
+    expect(
+      screen.getByText("Application audit history").closest("details")
+        ?.nextElementSibling,
+    ).toContainElement(screen.getByRole("button", { name: "Delete listing" }));
+    expect(
+      within(approve.parentElement!).getByText(/Approval does not publish/),
+    ).toBeVisible();
+  });
   it("opens a direct detail and preserves filters when returning", async () => {
-    const { router } = renderStaff(
+    const { router } = await renderStaff(
       <StaffApplications />,
       `/staff?section=providers&status=pending&q=Fixture&record=${id}&cursor=page-two`,
     );
@@ -115,9 +159,9 @@ describe("staff workspace", () => {
       ).toBeVisible(),
     );
     expect(
-      screen.queryByRole("button", { name: "Review provider" }),
+      screen.queryByRole("link", { name: /Fixture Workshop Pending/ }),
     ).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Back to providers" }));
+    fireEvent.click(screen.getByRole("link", { name: "Back to providers" }));
     await waitFor(() =>
       expect(router.state.location.search).toMatchObject({
         status: "pending",
@@ -126,20 +170,23 @@ describe("staff workspace", () => {
       }),
     );
     expect(
-      await screen.findByRole("button", { name: "Review provider" }),
+      await screen.findByRole("link", { name: /Fixture Workshop Pending/ }),
     ).toBeVisible();
     await act(async () => {
       router.history.back();
     });
     await waitFor(() =>
       expect(
-        screen.getByRole("button", { name: "Back to providers" }),
+        screen.getByRole("link", { name: "Back to providers" }),
       ).toBeVisible(),
     );
   });
   it("shows an inaccessible direct record as an error with recovery", async () => {
     request.mockRejectedValue(new Error("Record not found"));
-    renderStaff(<StaffApplications />, `/staff?section=providers&record=${id}`);
+    await renderStaff(
+      <StaffApplications />,
+      `/staff?section=providers&record=${id}`,
+    );
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "no longer accessible",
     );
@@ -150,7 +197,7 @@ describe("staff workspace", () => {
       items: [application],
       nextCursor: "next/cursor",
     });
-    const { router } = renderStaff(<StaffApplications />);
+    const { router } = await renderStaff(<StaffApplications />);
     fireEvent.click(await screen.findByRole("button", { name: "Next page" }));
     await waitFor(() =>
       expect(router.state.location.search).toMatchObject({
@@ -164,7 +211,7 @@ describe("staff workspace", () => {
   });
   it("keeps restricted staff content outside non-admin access", async () => {
     auth.staff = false;
-    renderStaff(<StaffApplications />);
+    await renderStaff(<StaffApplications />);
     expect(
       await screen.findByRole("heading", { name: "Staff access required" }),
     ).toBeVisible();
@@ -174,7 +221,7 @@ describe("staff workspace", () => {
     ).not.toBeInTheDocument();
   });
   it("separates notification operations and image management from daily work", async () => {
-    renderStaff(<StaffApplications />);
+    await renderStaff(<StaffApplications />);
     const navs = await screen.findAllByRole("navigation", {
       name: "Staff workspace",
     });
@@ -221,6 +268,116 @@ const ride = {
   updatedAt: "2026-11-30T10:00:00Z",
 };
 describe("preserved ride coordination", () => {
+  it.each(["completed", "cancelled"])(
+    "keeps %s requests read-only and returns to the filtered queue",
+    async (status) => {
+      const item = { ...ride, status };
+      request.mockImplementation(async (path) =>
+        path.includes("?status=")
+          ? { items: [item], nextCursor: null }
+          : { ride: item },
+      );
+      const { router } = await renderStaff(
+        <StaffApplications />,
+        `/staff?section=bookings&view=coordination&status=${status}&q=Fixture&cursor=two&record=${id}`,
+      );
+      await screen.findByText("Fixture Customer");
+      expect(
+        screen.queryByLabelText("Staff action reason"),
+      ).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole("button", { name: /quote|assign|record/i }),
+      ).not.toBeInTheDocument();
+      fireEvent.click(
+        screen.getByRole("link", { name: "Back to ride requests" }),
+      );
+      const row = await screen.findByRole("link", {
+        name: /Fixture pickup → Fixture destination/,
+      });
+      expect(row).not.toHaveTextContent(id);
+      expect(router.state.location.search).toMatchObject({
+        status,
+        q: "Fixture",
+        cursor: "two",
+      });
+    },
+  );
+  it("requires an accepted fare and limits assignment to eligible operator resources", async () => {
+    const item = {
+      ...ride,
+      status: "accepted",
+      quote: { acceptedAt: ride.updatedAt, amount: 2500, inclusions: "Fuel" },
+    };
+    request.mockImplementation(async (path) =>
+      path.includes("/resources/")
+        ? {
+            drivers: [
+              { id: "one", name: "Approved driver", status: "approved" },
+              { id: "two", name: "Inactive driver", status: "pending" },
+            ],
+            vehicles: [
+              {
+                id: "car",
+                label: "Eligible taxi",
+                status: "approved",
+                kind: "taxi",
+                passengers: 4,
+              },
+              {
+                id: "small",
+                label: "Small taxi",
+                status: "approved",
+                kind: "taxi",
+                passengers: 1,
+              },
+              {
+                id: "bike",
+                label: "Bike",
+                status: "approved",
+                kind: "bike",
+                passengers: 2,
+              },
+              {
+                id: "pending",
+                label: "Pending taxi",
+                status: "pending",
+                kind: "taxi",
+                passengers: 4,
+              },
+            ],
+          }
+        : path.includes("?status=")
+          ? { items: [item], nextCursor: null }
+          : { ride: item },
+    );
+    await renderStaff(
+      <StaffApplications />,
+      `/staff?section=bookings&view=coordination&status=accepted&record=${id}`,
+    );
+    const operator = await screen.findByLabelText(
+      "Approved operator application ID",
+    );
+    fireEvent.change(operator, { target: { value: id } });
+    fireEvent.click(
+      screen.getByRole("button", { name: "Load operator resources" }),
+    );
+    expect(
+      await screen.findByRole("option", { name: "Eligible taxi" }),
+    ).toBeVisible();
+    expect(
+      screen.getByRole("option", { name: "Approved driver" }),
+    ).toBeVisible();
+    expect(
+      screen.queryByRole("option", {
+        name: /Inactive driver|Small taxi|^Bike$|Pending taxi/,
+      }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Confirm assignment" }),
+    ).toBeDisabled();
+    fireEvent.change(operator, { target: { value: "" } });
+    expect(screen.queryByLabelText("Vehicle")).not.toBeInTheDocument();
+  });
   it("requires a reason and uses the existing versioned transition", async () => {
     request.mockImplementation(async (path, _schema, _token, method) =>
       path.includes("?status=")
@@ -233,7 +390,7 @@ describe("preserved ride coordination", () => {
             },
           },
     );
-    renderStaff(
+    await renderStaff(
       <StaffApplications />,
       `/staff?section=bookings&view=coordination&status=assigned&record=${id}`,
     );
@@ -269,7 +426,7 @@ describe("preserved ride coordination", () => {
         ? { items: [ride], nextCursor: null }
         : { ride };
     });
-    renderStaff(
+    await renderStaff(
       <StaffApplications />,
       `/staff?section=bookings&view=coordination&status=assigned&record=${id}`,
     );
@@ -293,7 +450,9 @@ describe("preserved ride coordination", () => {
 });
 
 it("offers Delete listing for approved and published provider records", async () => {
-  request.mockResolvedValue({ items: [{ ...application, status: "approved", publication: { published: true, revision: 1, slug: "fixture", feeExempt: false } }], nextCursor: null });
-  renderStaff(<StaffApplications/>, "/staff?section=providers&status=approved");
+  const approved = { ...application, status: "approved", publication: { published: true, revision: 1, slug: "fixture", feeExempt: false } };
+  request.mockResolvedValueOnce({items:[approved],nextCursor:null}).mockResolvedValueOnce({application:approved});
+  await renderStaff(<StaffApplications/>, "/staff?section=providers&status=approved");
+  fireEvent.click(await screen.findByRole("link", {name: /Fixture Workshop Approved/}));
   expect(await screen.findByRole("button", { name: "Delete listing", exact: true })).toBeVisible();
 });

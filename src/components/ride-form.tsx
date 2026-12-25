@@ -86,13 +86,9 @@ export function RideForm({
           ]
         }
       </h1>
-      <p className="muted">
-        {step === 0
-          ? "Add clear addresses and landmarks. Staff confirms availability and fares."
-          : step === 1
-            ? "Choose bike or taxi and when you would like to travel."
-            : "Check your route and share the contact staff should use."}
-      </p>
+      {step === 0 && (
+        <p className="muted"><span className="ride-kind-chip">{draft.kind === "bike" ? "Bike" : "Taxi"}</span>{" "}Staff confirm availability and the fare.</p>
+      )}
       <fieldset disabled={!ready}>
         {step === 0 && (
           <>

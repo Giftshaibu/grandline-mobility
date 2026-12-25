@@ -1,3 +1,4 @@
+import { RideFacts } from "./ride-record";
 import { useState } from "react";
 import { AuthSession, type Session } from "./auth-session";
 import { useRidePolling } from "../lib/use-ride-polling";
@@ -71,32 +72,7 @@ export function Status({
       {ride && (
         <>
           <span className="status-tag">{ride.status.replaceAll("-", " ")}</span>
-          <p className="muted">
-            Requested {malawiTime(ride.createdAt)} · Reference {ride.id}
-          </p>
-          <dl className="ride-route-summary">
-            <div>
-              <dt>Pickup</dt>
-              <dd>
-                {ride.pickup.address}
-                {ride.pickup.landmark && ` · ${ride.pickup.landmark}`}
-              </dd>
-            </div>
-            <div>
-              <dt>Destination</dt>
-              <dd>
-                {ride.destination.address}
-                {ride.destination.landmark && ` · ${ride.destination.landmark}`}
-              </dd>
-            </div>
-          </dl>
-          <p>
-            {ride.kind === "bike" ? "Bike" : "Taxi"} · {ride.passengers}{" "}
-            passenger{ride.passengers === 1 ? "" : "s"} ·{" "}
-            {ride.scheduledAt
-              ? `${malawiTime(ride.scheduledAt)} (Malawi time)`
-              : "Immediate pickup requested"}
-          </p>
+          <RideFacts ride={ride} />
           {["requested", "availability-check"].includes(ride.status) && (
             <p>
               Staff will check availability and provide a fare. No driver or
@@ -111,7 +87,12 @@ export function Status({
               </p>
               <p>{ride.quote.inclusions}</p>
               <p>
-                Accept by {malawiTime(ride.quote.expiresAt)} (Malawi time).
+                {ride.status === "quoted" && (
+                  <>
+                    Accept by {malawiTime(ride.quote.expiresAt)} (Malawi
+                    time).{" "}
+                  </>
+                )}
                 Payment is arranged offline.
               </p>
               {ride.status === "quoted" &&

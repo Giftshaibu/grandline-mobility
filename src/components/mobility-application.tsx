@@ -1,5 +1,10 @@
 import { liveMobility } from "../lib/config";
-import { LiveApplicationActions } from "./live-application-actions";
+import {
+  DraftBusinessField,
+  DraftController,
+  DraftPhoneConsent,
+  DraftSavedPhotos,
+} from "./live-application-actions";
 import { useState } from "react";
 import { ApplicationWizard } from "./application-wizard";
 import {
@@ -30,11 +35,29 @@ export function MobilityApplicationFlow() {
   const [epoch, setEpoch] = useState(0);
   const update = (field: keyof MobilityApplication, value: string) => {
     if (field === "type" && value !== draft.type) {
-      setDraft((previous) => changeListingType(previous, value));
+      const next = changeListingType(draft, value);
+      const baseline = changeListingType(emptyMobilityApplication(), draft.type);
+      const hasOfferingDetails = (Object.keys(draft) as (keyof MobilityApplication)[]).some(
+        (key) => key !== "type" && draft[key] !== next[key] && draft[key] !== baseline[key],
+      );
+      if (draft.type && (hasOfferingDetails || photos.files.length > 0) && !window.confirm(
+        "Changing the listing type clears offering details and selected photos. Business and contact details stay. Continue?",
+      )) return;
+      setDraft(next);
       photos.setFiles([]);
     } else setDraft((previous) => ({ ...previous, [field]: value }));
   };
   return (
+    <DraftController
+      key={epoch}
+      enabled={liveMobility}
+      draft={draft}
+      files={photos.files}
+      onRestore={(value) => {
+        setDraft(value);
+        photos.setFiles([]);
+      }}
+    >
     <ApplicationWizard
       title="List on Grandline Mobility"
       steps={mobilitySteps}
@@ -44,36 +67,28 @@ export function MobilityApplicationFlow() {
         setDraft(emptyMobilityApplication());
         photos.setFiles([]);
       }}
-      liveActions={
-        liveMobility
-          ? (review) => (
-              <LiveApplicationActions
-                key={epoch}
-                draft={draft}
-                files={photos.files}
-                review={review}
-                onRestore={(value) => {
-                  setDraft(value);
-                  photos.setFiles([]);
-                }}
-              />
-            )
-          : undefined
-      }
+      live={liveMobility}
       fees={<ListingFeeGuide rows={mobilityFeeRows(draft)} />}
       renderStep={(step) =>
         step === 3 ? (
-          <ApplicationPhotos
-            files={photos.files}
-            previews={photos.previews}
-            onChange={photos.setFiles}
-          />
+          <>
+            <DraftSavedPhotos />
+            <ApplicationPhotos
+              files={photos.files}
+              previews={photos.previews}
+              onChange={photos.setFiles}
+            />
+          </>
         ) : (
+          <>
+          {step === 1 && <DraftBusinessField />}
           <MobilityApplicationFields
             step={step}
             draft={draft}
             update={update}
           />
+          {step === 4 && <DraftPhoneConsent />}
+          </>
         )
       }
       renderReview={(edit) => {
@@ -168,5 +183,6 @@ export function MobilityApplicationFlow() {
         );
       }}
     />
+    </DraftController>
   );
 }
