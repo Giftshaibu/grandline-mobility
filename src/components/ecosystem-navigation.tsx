@@ -7,7 +7,7 @@ const information = {
     shortcut: "/parts",
     shortcutLabel: "Browse spare parts",
   },
-  Services: {
+  "Auto Services & Suppliers": {
     description:
       "Explore automotive shops and service providers, from maintenance to specialist repairs.",
     shortcut: "/shops",

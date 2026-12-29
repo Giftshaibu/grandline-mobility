@@ -18,7 +18,7 @@ export const ecosystem = [
     ),
   },
   {
-    label: "Services",
+    label: "Auto Services & Suppliers",
     url: publicUrl(
       import.meta.env["VITE_SERVICES_URL"]?.trim() ||
         "https://services.grandlineautomw.com",
