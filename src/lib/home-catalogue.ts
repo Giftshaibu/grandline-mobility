@@ -6,6 +6,7 @@ export const homeKinds: Kind[] = [
   "commercial",
   "logistics",
   "bike-operator",
+  "kabaza",
   "taxi-operator",
 ];
 export const homeMobilityOptions = (kind: Kind) =>

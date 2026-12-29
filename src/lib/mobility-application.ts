@@ -6,6 +6,7 @@ export const listingTypes = [
   ["commercial", "Commercial transport"],
   ["logistics", "Logistics"],
   ["bike-operator", "Bike operator"],
+  ["kabaza", "Kabaza (bicycle operator)"],
   ["taxi-operator", "Taxi operator"],
 ] as const;
 export type MobilityApplication = {
@@ -100,13 +101,13 @@ export function changeListingType(
     phone: draft.phone,
     email: draft.email,
     category:
-      type === "bike-operator"
+      type === "kabaza" ? "bicycle" : type === "bike-operator"
         ? "motorcycle"
         : type === "taxi-operator"
           ? "taxi"
           : "",
-    passengers: type === "bike-operator" ? "1" : "",
-    operator: ["bike-operator", "taxi-operator"].includes(type)
+    passengers: ["bike-operator","kabaza"].includes(type) ? "1" : "",
+    operator: ["bike-operator", "kabaza", "taxi-operator"].includes(type)
       ? "included"
       : "",
     unit: type === "logistics" ? "trip" : "day",
@@ -149,7 +150,7 @@ export function mobilityErrors(draft: MobilityApplication, step: number) {
       )
         errors["year"] = "Enter a year from 1900 to next year.";
       if (
-        ["hire", "commercial", "bike-operator", "taxi-operator"].includes(
+        ["hire", "commercial", "bike-operator", "kabaza", "taxi-operator"].includes(
           draft.type,
         )
       )
@@ -172,8 +173,8 @@ export function mobilityErrors(draft: MobilityApplication, step: number) {
       errors["passengers"] = "Passenger capacity is required.";
     if (Number(draft.passengers) > 100)
       errors["passengers"] = "Passenger capacity cannot exceed 100.";
-    if (draft.type === "bike-operator" && draft.passengers !== "1")
-      errors["passengers"] = "Bike pickups support one passenger.";
+    if (["bike-operator","kabaza"].includes(draft.type) && draft.passengers !== "1")
+      errors["passengers"] = "Bike and Kabaza pickups support one passenger.";
     check(
       "terms",
       required(
@@ -184,7 +185,7 @@ export function mobilityErrors(draft: MobilityApplication, step: number) {
         10,
       ),
     );
-    if (draft.type !== "bike-operator") {
+    if (!["bike-operator","kabaza"].includes(draft.type)) {
       check("rate", wholeNumber(draft.rate, "Advertised rate"));
       if (draft.rate && !["day", "week", "month", "trip"].includes(draft.unit))
         errors["unit"] = "Choose a rate unit.";
@@ -194,6 +195,7 @@ export function mobilityErrors(draft: MobilityApplication, step: number) {
   return errors;
 }
 export function mobilityFeeRows(draft: MobilityApplication) {
+  if (draft.type === "kabaza") return [{label:"Kabaza operators",amount:10000}];
   if (draft.type === "bike-operator")
     return [{ label: "Motorcycle operators", amount: 10000 }];
   if (draft.type === "hire" && draft.businessType === "company")

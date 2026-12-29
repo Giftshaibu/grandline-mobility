@@ -29,6 +29,7 @@ export type Kind =
   | "commercial"
   | "logistics"
   | "bike-operator"
+  | "kabaza"
   | "taxi-operator";
 type Page = z.infer<typeof pageSchema>;
 type Entry = z.infer<typeof entrySchema>;

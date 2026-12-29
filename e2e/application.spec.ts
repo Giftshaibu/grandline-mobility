@@ -39,6 +39,13 @@ const cases = [
     fee: "50,000",
   },
   {
+    type: "kabaza",
+    category: "bicycle",
+    title: "Test Kabaza operator",
+    terms: "Bicycle and service details",
+    fee: "10,000",
+  },
+  {
     type: "bike-operator",
     category: "motorcycle",
     title: "Test bike operator",
@@ -79,7 +86,7 @@ for (const item of cases)
       .getByLabel(
         item.type === "logistics"
           ? "Transport service title"
-          : item.type === "bike-operator"
+          : item.type === "kabaza" ? "Bicycle offering title" : item.type === "bike-operator"
             ? "Motorcycle offering title"
             : "Vehicle or equipment title",
       )
@@ -90,7 +97,7 @@ for (const item of cases)
         .getByLabel(
           item.type === "heavy-duty"
             ? "Equipment or vehicle make"
-            : "Vehicle make",
+            : item.type === "kabaza" ? "Bicycle make" : "Vehicle make",
           { exact: true },
         )
         .fill("Test make");
@@ -109,7 +116,7 @@ for (const item of cases)
     await page
       .getByLabel(item.terms, { exact: true })
       .fill("Test offering details and terms for staff to review.");
-    if (item.type !== "bike-operator")
+    if (!["bike-operator","kabaza"].includes(item.type))
       await page.getByLabel("Advertised rate (MWK) (optional)").fill("45000");
     await page.getByRole("button", { name: "Continue", exact: true }).click();
     await expect(

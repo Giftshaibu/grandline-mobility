@@ -11,9 +11,9 @@ export function RideJourney({
   requestId,
   select,
 }: {
-  kind: "bike" | "taxi";
+  kind: "bike" | "kabaza" | "taxi";
   requestId?: string | undefined;
-  select: (id: string | undefined, kind: "bike" | "taxi") => void;
+  select: (id: string | undefined, kind: "bike" | "kabaza" | "taxi") => void;
 }) {
   const [draft, setDraft] = useState(() => emptyRide(kind)),
     [editing, setEditing] = useState<Ride | null>(null);

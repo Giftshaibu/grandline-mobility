@@ -103,7 +103,7 @@ export function MobilityApplicationFlow() {
             ["Year", draft.year],
           );
           if (
-            ["hire", "commercial", "bike-operator", "taxi-operator"].includes(
+            ["hire", "commercial", "bike-operator", "kabaza", "taxi-operator"].includes(
               draft.type,
             )
           )
@@ -126,7 +126,7 @@ export function MobilityApplicationFlow() {
             : "Offering terms",
           draft.terms,
         ]);
-        if (draft.type !== "bike-operator")
+        if (!["bike-operator","kabaza"].includes(draft.type))
           offering.push([
             "Advertised rate",
             draft.rate
@@ -160,7 +160,7 @@ export function MobilityApplicationFlow() {
             </ReviewSection>
             <ReviewSection title="Offering details" step={2} edit={edit}>
               <ReviewFacts items={offering} />
-              {draft.type === "bike-operator" && (
+              {["bike-operator","kabaza"].includes(draft.type) && (
                 <p>
                   No approval, dispatch eligibility, fare or rider assignment is
                   implied.

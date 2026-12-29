@@ -12,7 +12,7 @@ export type RideLocation = z.infer<typeof locationSchema>;
 export const rideSchema = z.object({
   id: z.string().uuid(),
   version: z.number().int().positive(),
-  kind: z.enum(["bike", "taxi"]),
+  kind: z.enum(["bike", "kabaza", "taxi"]),
   timing: z.enum(["now", "scheduled"]),
   scheduledAt: z.string().datetime().nullable(),
   pickup: locationSchema,

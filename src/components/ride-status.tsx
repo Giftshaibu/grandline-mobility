@@ -117,7 +117,7 @@ export function Status({
           )}
           {ride.assignment && (
             <section className="ride-assignment">
-              <h2>Your assigned {ride.kind === "bike" ? "rider" : "driver"}</h2>
+              <h2>Your assigned {ride.kind !== "taxi" ? "rider" : "driver"}</h2>
               <p>{ride.assignment.driverName}</p>
               <a href={`tel:${ride.assignment.driverPhone}`}>
                 Call {ride.assignment.driverPhone}

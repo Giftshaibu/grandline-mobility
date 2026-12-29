@@ -2,14 +2,14 @@ import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
 import { RideJourney } from "../components/ride-journey";
 const search = z.object({
-  type: z.enum(["bike", "taxi"]).catch("bike"),
+  type: z.enum(["bike", "kabaza", "taxi"]).catch("bike"),
   request: z.string().uuid().optional().catch(undefined),
 });
 export const Route = createFileRoute("/ride")({
   validateSearch: (input) => search.parse(input),
   head: () => ({
     meta: [
-      { title: "Request a bike or taxi | Grandline Mobility" },
+      { title: "Request a bike, Kabaza or taxi | Grandline Mobility" },
       { name: "robots", content: "noindex,nofollow" },
     ],
   }),

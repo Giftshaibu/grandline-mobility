@@ -26,11 +26,11 @@ export function Shell({ children }: { children: React.ReactNode }) {
             ? { href: "/my-businesses", label: "My listings" }
             : undefined
         }
-        shortcut={{ href: "/ride", label: "Request a bike or taxi" }}
+        shortcut={{ href: "/ride", label: "Request a bike, Kabaza or taxi" }}
         searchDestination={searchDestination}
         placeholder="Vehicle or transport provider"
         heading="Find transport for your journey."
-        intro="Explore vehicle hire, heavy-duty transport and logistics, or request a bike or taxi."
+        intro="Explore vehicle hire, heavy-duty transport and logistics, or request a bike, Kabaza or taxi."
         description="Transport for everyday journeys, heavy-duty work and moving goods."
       >
         {children}

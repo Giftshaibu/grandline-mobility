@@ -91,7 +91,7 @@ export function MobilityApplicationFields({ step, draft, update }: Props) {
           "title",
           draft.type === "logistics"
             ? "Transport service title"
-            : draft.type === "bike-operator"
+            : draft.type === "kabaza" ? "Bicycle offering title" : draft.type === "bike-operator"
               ? "Motorcycle offering title"
               : "Vehicle or equipment title",
         )}
@@ -114,11 +114,11 @@ export function MobilityApplicationFields({ step, draft, update }: Props) {
               "make",
               draft.type === "heavy-duty"
                 ? "Equipment or vehicle make"
-                : "Vehicle make",
+                : draft.type === "kabaza" ? "Bicycle make" : "Vehicle make",
             )}
             {input("model", "Model")}
             {input("year", "Year", true)}
-            {["hire", "commercial", "bike-operator", "taxi-operator"].includes(
+            {["hire", "commercial", "bike-operator", "kabaza", "taxi-operator"].includes(
               draft.type,
             ) &&
               input(
@@ -149,7 +149,7 @@ export function MobilityApplicationFields({ step, draft, update }: Props) {
             label={
               draft.type === "logistics"
                 ? "Cargo types and service details"
-                : draft.type === "bike-operator"
+                : draft.type === "kabaza" ? "Bicycle and service details" : draft.type === "bike-operator"
                   ? "Motorcycle and service details"
                   : "Hire or transport terms"
             }
@@ -162,7 +162,7 @@ export function MobilityApplicationFields({ step, draft, update }: Props) {
             />
           </Field>
         </div>
-        {draft.type !== "bike-operator" && (
+        {!["bike-operator","kabaza"].includes(draft.type) && (
           <>
             {input("rate", "Advertised rate (MWK)", true)}
             <Field name="unit" label="Rate unit">
@@ -182,7 +182,7 @@ export function MobilityApplicationFields({ step, draft, update }: Props) {
             </p>
           </>
         )}
-        {draft.type === "bike-operator" && (
+        {["bike-operator","kabaza"].includes(draft.type) && (
           <p className="field-hint application-wide">
             No fares or rider assignment are set through this application.
             Future pickup quotes are coordinated by staff.

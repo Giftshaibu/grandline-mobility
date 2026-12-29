@@ -13,7 +13,7 @@ export function MyRides() {
           My ride requests
         </h1>
         <p>
-          <a href="/ride">Plan a bike or taxi journey</a>
+          <a href="/ride">Plan a bike, Kabaza or taxi journey</a>
         </p>
         {liveRides ? (
           <AuthSession>

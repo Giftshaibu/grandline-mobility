@@ -3,10 +3,10 @@ import type { Entry } from "../lib/contracts";
 export function MobilityCard({ entry }: { entry: Entry }) {
   const capacity =
     (entry.kind === "hire" ||
-      entry.kind === "bike-operator" ||
+      entry.kind === "bike-operator" || entry.kind === "kabaza" ||
       entry.kind === "taxi-operator") &&
     entry.passengerCapacity
-      ? `${entry.passengerCapacity} passengers`
+      ? `${entry.passengerCapacity} passenger${entry.passengerCapacity === 1 ? "" : "s"}`
       : (entry.kind === "commercial" || entry.kind === "heavy-duty") &&
           entry.cargoCapacityKg !== undefined
         ? `${entry.cargoCapacityKg.toLocaleString()} kg carrying capacity`

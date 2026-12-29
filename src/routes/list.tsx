@@ -7,7 +7,7 @@ export const Route = createFileRoute("/list")({
       {
         name: "description",
         content:
-          "Prepare a hire, transport, logistics or bike-operator application. Submission is not yet available.",
+          "List vehicle hire, transport, logistics, motorcycle, Kabaza or taxi services.",
       },
     ],
   }),

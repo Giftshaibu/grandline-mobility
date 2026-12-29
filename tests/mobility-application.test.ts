@@ -92,3 +92,10 @@ it("only quotes previously supplied rates for mapped categories", () => {
     mobilityFeeRows({ ...draft, type: "hire", businessType: "individual" }),
   ).toEqual([]);
 });
+
+it("preselects a single-passenger bicycle for Kabaza with operator guidance", () => {
+  const draft = changeListingType(emptyMobilityApplication(), "kabaza");
+  expect(draft).toMatchObject({ category: "bicycle", passengers: "1", operator: "included" });
+  expect(mobilityFeeRows(draft)).toEqual([{ label: "Kabaza operators", amount: 10000 }]);
+  expect(mobilityErrors({ ...draft, passengers: "2" }, 2)).toHaveProperty("passengers");
+});

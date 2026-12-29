@@ -388,7 +388,7 @@ function StaffQueue({ session }: { session: Session }) {
       )}
       {selected && (
         <>
-          {["bike-operator", "taxi-operator"].includes(
+          {["bike-operator", "kabaza", "taxi-operator"].includes(
             String(selected.payload["type"]),
           ) && (
             <OperatorControls

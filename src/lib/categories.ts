@@ -5,6 +5,11 @@ export const paths = {
       "Browse operator profiles. Request pickup through the ride journey; a profile is not availability.",
     categories: [["motorcycle", "Motorcycles"]],
   },
+  kabaza: {
+    title: "Kabaza",
+    description: "Find bicycle operators for one-passenger trips. Staff confirm availability and fares.",
+    categories: [["bicycle", "Bicycles"]],
+  },
   "taxi-operator": {
     title: "Taxi operators",
     description:

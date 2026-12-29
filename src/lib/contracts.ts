@@ -83,7 +83,7 @@ const mobilityBase = z.object({
 });
 export const entrySchema = z.discriminatedUnion("kind", [
   mobilityBase.extend({
-    kind: z.literal("bike-operator"),
+    kind: z.enum(["bike-operator", "kabaza"]),
     price: moneySchema.optional(),
     passengerCapacity: z.number().int().min(1).max(1),
   }),

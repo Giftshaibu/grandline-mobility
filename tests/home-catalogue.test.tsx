@@ -37,7 +37,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   vi.mocked(directory.list).mockResolvedValue(empty);
 });
-it("collapses six confirmed empty categories into one listing invitation", async () => {
+it("collapses seven confirmed empty categories into one listing invitation", async () => {
   show();
   await waitFor(() =>
     expect(screen.getAllByText("No listings yet.")).toHaveLength(1),
@@ -103,9 +103,9 @@ it("renders logistics separately and keeps a failed category independently retry
   await waitFor(() =>
     expect(screen.queryByRole("alert")).not.toBeInTheDocument(),
   );
-  expect(directory.list).toHaveBeenCalledTimes(7);
+  expect(directory.list).toHaveBeenCalledTimes(homeKinds.length + 1);
 });
-it("collapses six unavailable categories and retries every category once", async () => {
+it("collapses seven unavailable categories and retries every category once", async () => {
   vi.mocked(directory.list).mockResolvedValue({ state: "unavailable" });
   show();
   await waitFor(() => {
@@ -131,7 +131,7 @@ it("shows independent loading and unavailable states without fabricated empty re
   await waitFor(() =>
     expect(
       screen.getAllByText("Listings are temporarily unavailable."),
-    ).toHaveLength(5),
+    ).toHaveLength(homeKinds.length - 1),
   );
   expect(screen.getByText("Loading listings…")).toBeVisible();
   expect(screen.queryByText("No listings yet.")).not.toBeInTheDocument();

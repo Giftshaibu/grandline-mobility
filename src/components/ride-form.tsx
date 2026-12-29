@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { locationSchema, malawiTime, type Ride } from "../lib/ride-api";
 import { malawiToUtc, type RideDraft } from "../lib/ride-draft";
 import { RideSubmit } from "./ride-submit";
+const rideLabels = {bike:"Bike",kabaza:"Kabaza (bicycle)",taxi:"Taxi"};
 export function RideForm({
   draft,
   setDraft,
@@ -51,7 +52,7 @@ export function RideForm({
       if (
         !Number.isInteger(Number(draft.passengers)) ||
         Number(draft.passengers) < 1 ||
-        Number(draft.passengers) > (draft.kind === "bike" ? 1 : 8)
+        Number(draft.passengers) > (draft.kind === "taxi" ? 8 : 1)
       )
         next["passengers"] = "Check passenger capacity for this ride type.";
       if (draft.timing === "scheduled")
@@ -87,7 +88,7 @@ export function RideForm({
         }
       </h1>
       {step === 0 && (
-        <p className="muted"><span className="ride-kind-chip">{draft.kind === "bike" ? "Bike" : "Taxi"}</span>{" "}Staff confirm availability and the fare.</p>
+        <p className="muted"><span className="ride-kind-chip">{rideLabels[draft.kind]}</span>{" "}Staff confirm availability and the fare.</p>
       )}
       <fieldset disabled={!ready}>
         {step === 0 && (
@@ -138,7 +139,7 @@ export function RideForm({
         {step === 1 && (
           <>
             <div className="ride-type-options">
-              {(["bike", "taxi"] as const).map((kind) => (
+              {(["bike", "kabaza", "taxi"] as const).map((kind) => (
                 <label
                   key={kind}
                   className={draft.kind === kind ? "selected" : ""}
@@ -152,14 +153,14 @@ export function RideForm({
                       setDraft({
                         ...draft,
                         kind,
-                        passengers: kind === "bike" ? "1" : draft.passengers,
+                        passengers: kind !== "taxi" ? "1" : draft.passengers,
                         confirmed: false,
                       })
                     }
                   />
-                  <strong>{kind === "bike" ? "Bike" : "Taxi"}</strong>
+                  <strong>{rideLabels[kind]}</strong>
                   <span>
-                    {kind === "bike"
+                    {kind !== "taxi"
                       ? "One passenger"
                       : "Staff confirms vehicle capacity"}
                   </span>
@@ -220,7 +221,7 @@ export function RideForm({
               </div>
             </dl>
             <p>
-              {draft.kind === "bike" ? "Bike" : "Taxi"} · {draft.passengers}{" "}
+              {rideLabels[draft.kind]} · {draft.passengers}{" "}
               passenger(s) ·{" "}
               {draft.timing === "scheduled"
                 ? `${malawiTime(malawiToUtc(draft.scheduled))} Malawi time`

@@ -101,7 +101,7 @@ export function MobilityDetail({ kind, slug }: { kind: Kind; slug: string }) {
             !!entry.year && ["Year", entry.year],
             (entry.kind === "hire" ||
               entry.kind === "commercial" ||
-              entry.kind === "bike-operator" ||
+              entry.kind === "bike-operator" || entry.kind === "kabaza" ||
               entry.kind === "taxi-operator") &&
               !!entry.passengerCapacity && [
                 "Passengers",

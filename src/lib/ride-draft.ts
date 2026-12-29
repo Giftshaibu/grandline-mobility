@@ -7,7 +7,7 @@ export const blankLocation = (): RideLocation => ({
   lng: null,
   placeId: "",
 });
-export function emptyRide(kind: "bike" | "taxi" = "bike") {
+export function emptyRide(kind: "bike" | "kabaza" | "taxi" = "bike") {
   return {
     kind,
     timing: "now" as "now" | "scheduled",
@@ -35,7 +35,7 @@ export function ridePayload(draft: RideDraft) {
     .number()
     .int()
     .min(1)
-    .max(draft.kind === "bike" ? 1 : 8)
+    .max(draft.kind === "taxi" ? 8 : 1)
     .parse(Number(draft.passengers));
   const normalize = (input: RideLocation) => {
     const location = locationSchema.parse(input);

@@ -66,6 +66,7 @@ export function ResourceRegistration({
                     Ride type
                     <select name="kind">
                       <option value="bike">Bike</option>
+                      <option value="kabaza">Kabaza (bicycle)</option>
                       <option value="taxi">Taxi</option>
                     </select>
                   </label>
@@ -74,7 +75,7 @@ export function ResourceRegistration({
                     <input name="label" required maxLength={120} />
                   </label>
                   <label>
-                    Registration
+                    Registration or bicycle ID
                     <input name="registration" required maxLength={40} />
                   </label>
                   <label>

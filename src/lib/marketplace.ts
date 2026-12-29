@@ -18,7 +18,7 @@ export const marketplaceLinks = [
   },
   {
     href: "/ride",
-    label: "Bike & taxi rides",
+    label: "Rides",
     description: "Request a staff-coordinated pickup",
   },
 ] as const;
@@ -29,8 +29,10 @@ export function categoryLinks(href: string): { href: string; label: string }[] {
   if (href === "/ride")
     return [
       { href: "/ride?type=bike", label: "Request a bike" },
+      { href: "/ride?type=kabaza", label: "Request a Kabaza bicycle" },
       { href: "/ride?type=taxi", label: "Request a taxi" },
       { href: "/bike-operator", label: "Bike operator profiles" },
+      { href: "/kabaza", label: "Kabaza bicycle operators" },
       { href: "/taxi-operator", label: "Taxi operator profiles" },
     ];
   const kind = href.slice(1) as keyof typeof paths;
