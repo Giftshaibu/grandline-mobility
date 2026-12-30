@@ -10,4 +10,4 @@ Working set: business/dashboard/catalogue/profile/photo components, staff compon
 
 Deployment: Namecheap Passenger Node runtime, preserving live configuration. Backend additive catalogue/workspace migrations must precede the new frontends. Do not deploy the private local preview harness. Production release manifest and private business-workspaces-release-20261230 evidence record source commits and rollback locations. No Auto Hub application deployment is included; its repository supplies the shared library.
 
-Branch: design/mirror-auto-hub. Next action: finish the authorized release, verify public routes and retain rollback copies.
+Branch: design/mirror-auto-hub. Release complete: source branches and main pushed; Services, Mobility and backend deployed. All 21 live public page/contact/sitemap checks passed, plus API and private endpoint access checks. Existing photo/publication/business counts preserved. Rollback copies and RELEASE.json are retained in the private release evidence directory. Final responsive visual comparison remains pending.
