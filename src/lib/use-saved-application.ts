@@ -42,6 +42,7 @@ export function useSavedApplication(
       });
     };
   }, []);
+  const [selectedMedia, setSelectedMedia] = useState<string[] | null>(null);
   const [application, setApplication] = useState<SavedApplication | null>(null);
   const [businesses, setBusinesses] = useState<{ id: string; name: string }[]>(
     [],
@@ -101,10 +102,18 @@ export function useSavedApplication(
   }
   async function load(token: TokenSource) {
     await businessRequest("/users/me", z.unknown(), token, "PUT");
-    const result = await businessRequest("/businesses", businessPage, token);
-    setBusinesses(result.items);
-    if (result.nextCursor)
-      setMessage("Showing your first 20 businesses. Open others from My listings.");
+    const rows: {id:string;name:string}[] = [], seen = new Set<string>();
+    let cursor: string | null = null;
+    do {
+      const result: {items:typeof rows;nextCursor:string|null} = await businessRequest(`/businesses?limit=50${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ""}`, businessPage, token);
+      rows.push(...result.items); cursor = result.nextCursor;
+      if (cursor && seen.has(cursor)) throw new Error("Businesses could not load. Please retry.");
+      if (cursor) seen.add(cursor);
+    } while(cursor);
+    if (!active.current) return;
+    setBusinesses(rows);
+    const requested = new URLSearchParams(window.location.search).get("business");
+    if (requested && rows.some(row => row.id === requested)) setBusinessId(requested);
   }
   async function resume(token: TokenSource) {
     if (!selected) throw new Error("Choose a saved application.");
@@ -119,6 +128,7 @@ export function useSavedApplication(
     const restored = restoreMobilityDraft(row.payload);
     restoredPrivateDraft.current = true;
     setApplication(row);
+    setSelectedMedia(row.submittedMediaIds?.length ? row.submittedMediaIds : row.publication?.mediaIds ?? row.media.filter(photo=>photo.status === "uploaded").map(photo=>photo.id));
     setBusinessId(row.businessId);
     setPublishPhone(restored.publishPhone);
     onRestore(restored.draft);
@@ -154,6 +164,7 @@ export function useSavedApplication(
   async function save(token: TokenSource) {
     const invalid = validateApplicationPhotos(files);
     if (invalid) throw new Error(invalid);
+    const existingUploaded=new Set(application?.media.filter(photo=>photo.status === "uploaded").map(photo=>photo.id)??[]);
     let current = application;
     let business = businessId;
     if (!current) {
@@ -259,6 +270,10 @@ export function useSavedApplication(
         token,
       )
     ).application;
+    const chosen=selectedMedia ?? (current.submittedMediaIds?.length?current.submittedMediaIds:current.media.filter(photo=>photo.status === "uploaded"&&existingUploaded.has(photo.id)).map(photo=>photo.id));
+    const ids=[...chosen,...current.media.filter(photo=>photo.status === "uploaded"&&!existingUploaded.has(photo.id)).map(photo=>photo.id)].filter((id,index,all)=>all.indexOf(id)===index);
+    if(JSON.stringify(ids)!==JSON.stringify(current.submittedMediaIds??[]))current=(await businessRequest(`/mobility/applications/${current.id}`,applicationResponse,token,"PATCH",{expectedVersion:current.version,draft:mobilityDraft(draft,publishPhone),mediaIds:ids})).application;
+    setSelectedMedia(ids);
     setApplication(current);
     setMessage(
       "Draft and selected photos saved privately. Nothing has been published.",
@@ -281,9 +296,7 @@ export function useSavedApplication(
         "POST",
         {
           expectedVersion: saved.version,
-          mediaIds: saved.media
-            .filter((item) => item.status === "uploaded")
-            .map((item) => item.id),
+          mediaIds: saved.submittedMediaIds ?? [],
         },
       )
     ).application;
@@ -335,6 +348,8 @@ export function useSavedApplication(
   }
   return {
     application,
+    selectedMedia: selectedMedia ?? application?.publication?.mediaIds ?? application?.submittedMediaIds ?? application?.media.filter(photo=>photo.status === "uploaded").map(photo=>photo.id) ?? [],
+    setSelectedMedia,
     businesses,
     businessId,
     setBusinessId,

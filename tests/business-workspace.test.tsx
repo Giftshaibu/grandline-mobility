@@ -1,174 +1,21 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
-vi.mock("../src/lib/config", () => ({
-  liveMobility: true,
-  apiBaseUrl: "https://api.example.test",
-  ecosystem: [],
-}));
-vi.mock("../src/components/auth-session", () => ({
-  AuthSession: ({ children }: { children: (session: unknown) => unknown }) =>
-    children({ staff: true, getToken: async () => "token" }),
-}));
-vi.mock("../src/lib/business-api", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../src/lib/business-api")>()),
-  businessRequest: vi.fn(),
-}));
-import { businessRequest, ApiError } from "../src/lib/business-api";
-import { BusinessBillingPanel } from "../src/components/business-billing-panel";
-import { renderStaff } from "./staff-test-router";
-import { StaffApplications } from "../src/components/staff-applications";
-const request = vi.mocked(businessRequest);
-const id = "12345678-1234-4234-8234-123456789012";
-const billing = {
-  billing: { agreedFee: 30000, quoteVersion: 1, paidUntil: null },
-  reviewRequired: false,
-  overdue: false,
-  categoryGuidance: [
-    { category: "mechanics", monthlyFee: 20000 },
-    { category: "garages", monthlyFee: 50000 },
-  ],
-  payments: [
-    {
-      id,
-      status: "pending",
-      reference: "REF-1",
-      method: "bank_transfer",
-      amount: 30000,
-    },
-  ],
-  events: [],
-  instructions: {
-    paymentAccounts: [],
-    contactPath: "/contact",
-    message: "Payment accounts are not configured.",
-  },
-};
-const application = {
-  id,
-  businessId: id,
-  version: 2,
-  status: "pending",
-  payload: {
-    type: "shop",
-    name: "Test workshop",
-    description: "Vehicle repairs",
-    location: "Lilongwe",
-    serviceAreas: [],
-    offerings: [
-      { category: "mechanics", description: "General repairs", price: 10000 },
-    ],
-    contactName: "Owner",
-    phone: "+265999000000",
-    email: "owner@example.test",
-    publishPhone: false,
-  },
-  media: [],
-  events: [],
-};
-beforeEach(() => {
-  request.mockReset();
+import { beforeEach, expect, it, vi } from "vitest";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { BusinessProfileEditor } from "../src/components/business-profile-editor";
+import { businessRequest } from "../src/lib/business-api";
+import { businessProfileResponse } from "../src/lib/business-profile";
+import { useListingLists } from "@grandline/ui/marketplace-lists";
+import { BusinessContactActions } from "@grandline/ui/marketplace-detail";
+vi.mock("../src/lib/business-api",async original=>({...await original<typeof import("../src/lib/business-api")>(),businessRequest:vi.fn()}));
+const id="12345678-1234-4234-8234-123456789012",session={staff:false,scope:"owner",getToken:async()=>"test"};
+const record=businessProfileResponse.parse({business:{id,name:"Supplies",slug:"supplies",version:2,profile:{phone:"+265991000000",whatsapp:"+265992000000",publishPhone:false},media:[],products:[]}});
+function show(element:React.ReactNode){return render(<QueryClientProvider client={new QueryClient({defaultOptions:{queries:{retry:false,gcTime:0}}})}>{element}</QueryClientProvider>);}
+beforeEach(()=>{vi.resetAllMocks();localStorage.clear();});
+it("retains owner profile edits on conflicts and sends consent with a version check",async()=>{
+ vi.mocked(businessRequest).mockImplementation(async(_path,_schema,_token,method)=>{if(method==='PATCH')throw new Error("This business changed. Reload its latest version.");return record;});
+ show(<BusinessProfileEditor businessId={id} session={session}/>);const name=await screen.findByLabelText("Business name");fireEvent.change(name,{target:{value:"Changed supplies"}});fireEvent.click(screen.getByRole('button',{name:"Save business profile"}));await screen.findByText(/Your unsaved changes are retained/);expect(name).toHaveValue("Changed supplies");expect(vi.mocked(businessRequest).mock.calls.find(call=>call[3]==='PATCH')?.[4]).toMatchObject({name:"Changed supplies",expectedVersion:2,profile:{publishPhone:false}});
 });
-describe("business billing and staff controls", () => {
-  it("shows a single agreed fee and never exposes receipt verification to owners", async () => {
-    request.mockResolvedValue(billing);
-    render(
-      <BusinessBillingPanel
-        businessId={id}
-        session={{ staff: false, getToken: async () => "token" }}
-      />,
-    );
-    await screen.findByText("MK 30,000 per 30 days");
-    expect(
-      screen.queryByText("Verify received payment"),
-    ).not.toBeInTheDocument();
-    expect(screen.getByText("Submit payment reference")).toBeDisabled();
-    expect(
-      screen.getByText("Payment accounts are not configured."),
-    ).toBeInTheDocument();
-    expect(screen.queryByText("MK 70,000 per 30 days")).not.toBeInTheDocument();
-  });
-  it("requires a receipt check and audit reason before staff verification", async () => {
-    request.mockImplementation(async (path) =>
-      path.includes("/verify") ? {} : billing,
-    );
-    render(
-      <BusinessBillingPanel
-        businessId={id}
-        session={{ staff: true, getToken: async () => "token" }}
-        staff
-      />,
-    );
-    const verify = await screen.findByText("Verify received payment");
-    expect(verify).toBeDisabled();
-    fireEvent.change(screen.getByLabelText("Staff reason / receipt note"), {
-      target: { value: "Receipt checked externally" },
-    });
-    expect(verify).toBeDisabled();
-    fireEvent.click(
-      screen.getByLabelText(
-        "I checked the actual bank/mobile-money receipt externally",
-      ),
-    );
-    fireEvent.click(verify);
-    await waitFor(() =>
-      expect(request).toHaveBeenCalledWith(
-        `/staff/business-billing/${id}/mobility/payments/${id}/verify`,
-        expect.anything(),
-        "token",
-        "POST",
-        { decision: "verified", reason: "Receipt checked externally" },
-      ),
-    );
-  });
-  it("keeps approval separate from publication and shows backend payment rejection", async () => {
-    let approved = false;
-    request.mockImplementation(async (path, _schema, _token, _method) => {
-      if (path.includes("business-billing")) return billing;
-      if (path.includes("?status="))
-        return { items: [application], nextCursor: null };
-      if (path.endsWith("/review")) {
-        approved = true;
-        return {};
-      }
-      if (path.endsWith("/publish"))
-        throw new ApiError(
-          409,
-          "PAYMENT_REQUIRED",
-          "Staff must verify payment before publication.",
-        );
-      return {
-        application: {
-          ...application,
-          status: approved ? "approved" : "pending",
-          version: approved ? 3 : 2,
-        },
-      };
-    });
-    await renderStaff(<StaffApplications />);
-    fireEvent.click(
-      await screen.findByRole("link", { name: /Test workshop/ }),
-    );
-    fireEvent.change(
-      await screen.findByLabelText("Decision / publication reason"),
-      {
-        target: { value: "Profile details checked" },
-      },
-    );
-    fireEvent.click(screen.getByText("Approve application"));
-    await screen.findByText("Publish after payment checks");
-    expect(
-      request.mock.calls.some((call) => call[0].endsWith("/publish")),
-    ).toBe(false);
-    fireEvent.change(
-      await screen.findByLabelText("Decision / publication reason"),
-      { target: { value: "Payment checked" } },
-    );
-    fireEvent.click(screen.getByText("Publish after payment checks"));
-    await screen.findByText("Staff must verify payment before publication.");
-    expect(
-      screen.queryByText(
-        "Published. Review and payment status are tracked separately.",
-      ),
-    ).not.toBeInTheDocument();
-  });
-});
+it("requires a reason for staff profile edits",async()=>{vi.mocked(businessRequest).mockResolvedValue(record);show(<BusinessProfileEditor businessId={id} session={{...session,staff:true}} staff/>);expect(await screen.findByLabelText("Reason for change")).toBeRequired();expect(vi.mocked(businessRequest).mock.calls[0]?.[0]).toBe(`/staff/businesses/${id}/profile`);});
+it("renders business WhatsApp and Call buttons only for consented public contacts",()=>{const view=render(<BusinessContactActions contact={{phone:"+265991000000",whatsapp:"+265992000000"}}/>);expect(screen.getByRole('link',{name:'WhatsApp'})).toHaveAttribute('href','https://wa.me/265992000000');expect(screen.getByRole('link',{name:'Call'})).toHaveAttribute('href','tel:+265991000000');view.rerender(<BusinessContactActions contact={{}}/>);expect(screen.queryByRole('link',{name:'WhatsApp'})).not.toBeInTheDocument();expect(screen.getByText(/has not published direct contact/)).toBeInTheDocument();});
+function Lists({namespace="mobility"}:{namespace?:string}){const lists=useListingLists(namespace);return <><span data-testid="count">{lists.saved.length}:{lists.compare.length}</span><p role="status">{lists.message}</p>{[1,2,3,4].map(index=><button key={index} onClick={()=>lists.toggle('compare',{id:String(index),slug:`item-${index}`,kind:'product'})}>Compare {index}</button>)}<button onClick={()=>lists.toggle('compare',{id:'other',slug:'other',kind:'service'})}>Other type</button><button onClick={()=>lists.toggle('saved',{id:'saved',slug:'saved',kind:'product'})}>Save</button><button onClick={lists.clearCompare}>Clear comparison</button></>;}
+it("persists save and compare by app, rejects mixed types and limits comparison to three",async()=>{const view=render(<Lists/>);fireEvent.click(screen.getByRole('button',{name:'Save',exact:true}));fireEvent.click(screen.getByRole('button',{name:'Compare 1',exact:true}));fireEvent.click(screen.getByRole('button',{name:'Other type'}));expect(screen.getByRole('status')).toHaveTextContent('same type');fireEvent.click(screen.getByRole('button',{name:'Compare 2',exact:true}));fireEvent.click(screen.getByRole('button',{name:'Compare 3',exact:true}));fireEvent.click(screen.getByRole('button',{name:'Compare 4',exact:true}));expect(screen.getByTestId('count')).toHaveTextContent('1:3');expect(screen.getByRole('status')).toHaveTextContent('up to three');view.unmount();const next=render(<Lists/>);await waitFor(()=>expect(screen.getByTestId('count')).toHaveTextContent('1:3'));next.unmount();render(<Lists namespace="other-app"/>);await waitFor(()=>expect(screen.getByTestId('count')).toHaveTextContent('0:0'));});

@@ -1,5 +1,6 @@
 import { paths } from "./categories";
 export const marketplaceLinks = [
+  {href:"/businesses",label:"Businesses",description:"Browse a business and its catalogue"},
   { href: "/hire", label: "Vehicle hire", description: "Cars, SUVs and vans" },
   {
     href: "/heavy-duty",
@@ -47,5 +48,5 @@ export function categoryLinks(href: string): { href: string; label: string }[] {
 
 export const listingAction = {
   href: "/list",
-  label: "List your offering",
+  label: "Get listed",
 } as const;

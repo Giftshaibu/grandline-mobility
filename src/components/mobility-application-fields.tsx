@@ -1,3 +1,4 @@
+import { RegionSelect } from "@grandline/ui/location";
 import { ApplicationField as Field } from "./application-fields";
 import {
   listingTypes,
@@ -60,6 +61,7 @@ export function MobilityApplicationFields({ step, draft, update }: Props) {
           </select>
         </Field>
         {input("name", "Business or operator name")}
+        <RegionSelect value={draft.region} place={draft.location} onChange={(region) => update("region", region)} />
         {input("location", "Base location")}
         <Field
           name="areas"

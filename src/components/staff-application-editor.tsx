@@ -27,7 +27,7 @@ export function StaffApplicationEditor({
 }) {
   const [initial] = useState(() => restoreMobilityDraft(application.payload));
   const [draft, setDraft] = useState(initial.draft);
-  const [publishPhone, setPublishPhone] = useState(initial.publishPhone);
+  const publishPhone = initial.publishPhone;
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
   const [photoProgress, setPhotoProgress] = useState<PhotoProgress>();
@@ -111,7 +111,7 @@ export function StaffApplicationEditor({
             ? "Saving updates the public listing."
             : "Saving keeps the listing private."}
         </p>
-        {(application.publication ? [1, 2, 4] : [0, 1, 2, 4]).map((step) => (
+        {(application.publication ? [1, 2] : [0, 1, 2]).map((step) => (
           <MobilityApplicationFields
             key={step}
             step={step}
@@ -125,20 +125,13 @@ export function StaffApplicationEditor({
             }
           />
         ))}
-        <label>
-          <input
-            type="checkbox"
-            checked={publishPhone}
-            onChange={(event) => setPublishPhone(event.target.checked)}
-          />{" "}
-          Show the contact phone publicly
-        </label>
+        <p className="text-sm text-muted-foreground">Public contact details are managed in the business profile and shared by every vehicle. Private notification email is retained.</p>
         <div>
           <h4>Listing photos</h4>
           {application.media
             .filter((photo) => photo.status === "uploaded")
-            .map((photo) => (
-              <label key={photo.id}>
+            .map((photo) => { const coverLabel=photos[0] === photo.id ? "Cover photo" : "Make cover";return (
+              <div key={photo.id}><label>
                 <input
                   type="checkbox"
                   checked={photos.includes(photo.id)}
@@ -151,8 +144,8 @@ export function StaffApplicationEditor({
                   }}
                 />
                 {photo.originalFilename}
-              </label>
-            ))}
+              </label>{photos.includes(photo.id)&&<div className="owner-row-actions"><button type="button" className="button secondary" disabled={photos[0]===photo.id} onClick={()=>setPhotos(ids=>[photo.id,...ids.filter(id=>id!==photo.id)])}>{coverLabel}</button><button type="button" className="button secondary" disabled={photos.indexOf(photo.id)===0} onClick={()=>setPhotos(ids=>{const next=[...ids],index=next.indexOf(photo.id);[next[index-1],next[index]]=[next[index]!,next[index-1]!];return next;})}>Move earlier</button></div>}</div>
+            );})}
           <label>
             Add photos{" "}
             <input

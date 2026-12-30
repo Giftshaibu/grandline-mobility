@@ -1,3 +1,4 @@
+import { listingLocation, splitLocation } from "@grandline/ui/location";
 import { z } from "zod";
 import {
   emptyMobilityApplication,
@@ -47,6 +48,7 @@ export function mobilityDraft(
         draft[key].trim() ? Number(draft[key].replaceAll(",", "")) : null,
       ]),
     ),
+    location: listingLocation(draft.location, draft.region),
     serviceAreas: draft.areas
       .split(/[,\n]/)
       .map((item) => item.trim())
@@ -60,6 +62,8 @@ export function restoreMobilityDraft(input: unknown) {
   for (const key of strings) draft[key] = value[key];
   for (const key of numbers)
     draft[key] = value[key] === null ? "" : String(value[key]);
+  draft.region = splitLocation(value.location).region;
+  draft.location = splitLocation(value.location).place;
   draft.areas = value.serviceAreas.join(", ");
   return { draft, publishPhone: value.publishPhone };
 }

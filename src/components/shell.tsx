@@ -23,7 +23,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
         menuAccount={clerkKey ? <AccountControl /> : null}
         ownerLink={
           liveMobility
-            ? { href: "/my-businesses", label: "My listings" }
+            ? { href: "/my-businesses", label: "My businesses" }
             : undefined
         }
         shortcut={{ href: "/ride", label: "Request a bike, Kabaza or taxi" }}

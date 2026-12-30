@@ -108,7 +108,7 @@ export const applicationPage = z.object({
   nextCursor: z.string().nullable(),
 });
 export const businessPage = z.object({
-  items: z.array(z.object({ id: z.string().uuid(), name: z.string() })),
+  items: z.array(z.object({ id: z.string().uuid(), name: z.string(), products:z.array(z.object({product:z.string(),status:z.string()})).optional() })),
   nextCursor: z.string().nullable(),
 });
 export const businessResponse = z.object({

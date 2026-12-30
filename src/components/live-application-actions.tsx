@@ -339,17 +339,7 @@ export function DraftSavedPhotos() {
           ) : (
             <span>{item.originalFilename}</span>
           )}
-          <Button
-            type="button"
-            variant="text"
-            disabled={!editable || busy}
-            aria-label={`Remove ${item.originalFilename}`}
-            onClick={() =>
-              void execute((token) => removeSavedPhoto(token, item.id))
-            }
-          >
-            Remove
-          </Button>
+          {item.status === "uploaded" ? <><label className="flex min-h-11 items-center gap-2"><input type="checkbox" checked={state.selectedMedia.includes(item.id)} disabled={!editable||busy} onChange={event=>state.setSelectedMedia(event.target.checked?[...state.selectedMedia,item.id]:state.selectedMedia.filter(id=>id!==item.id))}/>Include photo{state.selectedMedia[0]===item.id?" · Cover":""}</label>{state.selectedMedia.includes(item.id)&&state.selectedMedia[0]!==item.id&&<Button type="button" variant="text" disabled={!editable||busy} onClick={()=>state.setSelectedMedia([item.id,...state.selectedMedia.filter(id=>id!==item.id)])}>Make cover</Button>}{state.selectedMedia.includes(item.id)&&<><Button type="button" variant="text" disabled={!editable||busy||state.selectedMedia.indexOf(item.id)===0} onClick={()=>{const ids=[...state.selectedMedia],index=ids.indexOf(item.id);[ids[index-1],ids[index]]=[ids[index]!,ids[index-1]!];state.setSelectedMedia(ids);}}>Move earlier</Button><Button type="button" variant="text" disabled={!editable||busy||state.selectedMedia.indexOf(item.id)===state.selectedMedia.length-1} onClick={()=>{const ids=[...state.selectedMedia],index=ids.indexOf(item.id);[ids[index],ids[index+1]]=[ids[index+1]!,ids[index]!];state.setSelectedMedia(ids);}}>Move later</Button></>}</> : <Button type="button" variant="text" disabled={!editable||busy} onClick={()=>void execute(token=>removeSavedPhoto(token,item.id))}>Remove incomplete upload</Button>}
         </li>
       ))}
     </ul>

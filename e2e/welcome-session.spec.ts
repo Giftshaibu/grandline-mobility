@@ -21,9 +21,9 @@ test("listing entry is discoverable on desktop and mobile after dismissing welco
   await page.getByRole("button", { name: "Just browsing", exact: true }).click();
   if (info.project.name === "mobile") {
     await page.getByRole("button", { name: "Open menu", exact: true }).click();
-    await page.getByRole("navigation", { name: "Mobile navigation" }).getByRole("link", { name: /^List your offering/ }).click();
+    await page.getByRole("navigation", { name: "Mobile navigation" }).getByRole("link", { name: /^Get listed/ }).click();
   } else {
-    const entry = page.locator(".grandline-header-row").getByRole("link", { name: "List your offering", exact: true });
+    const entry = page.locator(".grandline-header-row").getByRole("link", { name: "Get listed", exact: true });
     await expect(entry).toBeVisible();
     await entry.click();
   }

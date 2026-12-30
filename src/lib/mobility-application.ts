@@ -1,3 +1,4 @@
+import { listingLocation } from "@grandline/ui/location";
 import { paths } from "./categories";
 import { required, wholeNumber, contactErrors } from "./application-validation";
 export const listingTypes = [
@@ -14,6 +15,7 @@ export type MobilityApplication = {
   businessType: string;
   name: string;
   description: string;
+  region: string;
   location: string;
   areas: string;
   title: string;
@@ -37,6 +39,7 @@ export function emptyMobilityApplication(): MobilityApplication {
     businessType: "",
     name: "",
     description: "",
+    region: "",
     location: "",
     areas: "",
     title: "",
@@ -95,6 +98,7 @@ export function changeListingType(
     businessType: draft.businessType,
     name: draft.name,
     description: draft.description,
+    region: draft.region,
     location: draft.location,
     areas: draft.areas,
     contactName: draft.contactName,
@@ -129,6 +133,7 @@ export function mobilityErrors(draft: MobilityApplication, step: number) {
       required(draft.description, "Business description", 10),
     );
     check("location", required(draft.location, "Base location"));
+    if (listingLocation(draft.location, draft.region).length > 120) errors["location"] = "Shorten the location to fit the selected region.";
     check("areas", required(draft.areas, "Service areas"));
   }
   if (step === 2) {

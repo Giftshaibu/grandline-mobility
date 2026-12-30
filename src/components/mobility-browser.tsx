@@ -1,3 +1,4 @@
+import { RegionSelect } from "@grandline/ui/location";
 import { liveMobility } from "../lib/config";
 import { ListingCallout } from "./listing-callout";
 import { SampleCatalogue } from "./sample-catalogue";
@@ -79,6 +80,7 @@ export function MobilityBrowser({
               }
             />
           </label>
+          <RegionSelect initial={search.region} />
           <label>
             {kind === "logistics" ? "Service area" : "Location"}
             <input

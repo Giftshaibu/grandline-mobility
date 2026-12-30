@@ -22,7 +22,7 @@ export const providerSchema = z.object({
   id: z.string().uuid(),
   slug: text,
   name: text,
-  description: z.string().trim().min(1).max(2000),
+  description: z.string().trim().max(2000),
   location: text,
   serviceArea: z.array(text).default([]),
   images: z.array(safeUrl).default([]),
@@ -31,6 +31,7 @@ export const providerSchema = z.object({
 export const categorySchema = z.object({ slug: text, name: text });
 export const searchSchema = z.object({
   q: z.string().trim().max(120).catch("").optional(),
+  region: z.enum(["Northern", "Central", "Southern"]).optional().catch(undefined),
   location: z.string().trim().max(120).catch("").optional(),
   category: z.string().trim().max(80).catch("").optional(),
 });

@@ -3,7 +3,7 @@ import { MobilityApplicationFlow } from "../components/mobility-application";
 export const Route = createFileRoute("/list")({
   head: () => ({
     meta: [
-      { title: "List your transport offering — Grandline Mobility" },
+      { title: "Get listed — Grandline Mobility" },
       {
         name: "description",
         content:

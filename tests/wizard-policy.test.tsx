@@ -28,6 +28,7 @@ vi.mock("../src/components/saved-application-photo", () => ({
 }));
 vi.mock("../src/lib/use-saved-application", () => ({
   useSavedApplication: () => ({
+    selectedMedia: ["photo"], setSelectedMedia: vi.fn(),
     ready: true,
     editable: true,
     busy: false,

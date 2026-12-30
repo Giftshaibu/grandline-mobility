@@ -1,3 +1,4 @@
+import { regionOf } from "@grandline/ui/location";
 import type { Entry, DirectorySearch } from "./contracts";
 import type { Kind } from "./directory";
 const provider = {
@@ -89,6 +90,7 @@ export function sampleResults(search: DirectorySearch, kind: Kind) {
     (entry) =>
       entry.kind === kind &&
       (!search.category || entry.category === search.category) &&
+      (!search.region || regionOf(entry.location) === search.region) &&
       (!search.location ||
         entry.location.toLowerCase().includes(search.location.toLowerCase())) &&
       (!search.q ||

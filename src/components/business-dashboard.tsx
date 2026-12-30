@@ -1,204 +1,33 @@
-import { OwnerListingActions } from "./owner-listing-actions";
-import { NotificationInbox, EnquiryInbox } from "./notification-center";
-import { useEffect, useState } from "react";
-import {
-  applicationPage,
-  businessRequest,
-  type SavedApplication,
-} from "../lib/business-api";
-import { AuthSession, type Session } from "./auth-session";
-import { BusinessBillingPanel } from "./business-billing-panel";
-import { liveMobility } from "../lib/config";
+import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { Button } from "@grandline/ui";
 import { AccountTabs } from "@grandline/ui/account";
-const statusLabel: Record<string, string> = {
-  draft: "Draft",
-  changes_requested: "Changes requested",
-  pending: "In review",
-  approved: "Approved",
-  rejected: "Not approved",
-};
-export function BusinessDashboard() {
-  return (
-    <section className="wrap section">
-      <div className="owner-heading">
-        <h1 className="directory-title">My listings</h1>
-        {liveMobility && (
-          <a className="button" href="/list">
-            List your offering
-          </a>
-        )}
-      </div>
-      {liveMobility ? (
-        <AuthSession>
-          {(session) => (
-            <AccountTabs
-              path="/my-businesses"
-              tabs={[
-                {
-                  id: "listings",
-                  label: "Listings",
-                  content: <OwnerApplications session={session} />,
-                },
-                {
-                  id: "enquiries",
-                  label: "Enquiries",
-                  content: (
-                    <EnquiryInbox session={session} product="mobility" />
-                  ),
-                },
-                {
-                  id: "notifications",
-                  label: "Notifications",
-                  content: <NotificationInbox session={session} />,
-                },
-              ]}
-            />
-          )}
-        </AuthSession>
-      ) : (
-        <p>Listing management is not available right now.</p>
-      )}
-    </section>
-  );
-}
-function OwnerApplications({ session }: { session: Session }) {
-  const [applications, setApplications] = useState<SavedApplication[]>([]);
-  const [cursor, setCursor] = useState<string | null>(null);
-  const [selected, setSelected] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState("");
-  async function load(next?: string) {
-    setBusy(true);
-    setMessage("");
-    try {
-      const token = await session.getToken();
-      if (!token) throw new Error("Sign in again.");
-      const page = await businessRequest(
-        `/mobility/applications${next ? `?cursor=${encodeURIComponent(next)}` : ""}`,
-        applicationPage,
-        token,
-      );
-      setApplications((previous) =>
-        next ? [...previous, ...page.items] : page.items,
-      );
-      setCursor(page.nextCursor);
-    } catch (error) {
-      setMessage(
-        error instanceof Error ? error.message : "Applications could not load.",
-      );
-    } finally {
-      setBusy(false);
-    }
-  }
-  useEffect(() => {
-    void load();
-  }, []);
-  return (
-    <>
-      {message && (
-        <p role="alert">
-          {message}{" "}
-          <button
-            type="button"
-            className="text-action"
-            disabled={busy}
-            onClick={() => void load()}
-          >
-            Retry
-          </button>
-        </p>
-      )}
-      {!busy && !message && !applications.length && (
-        <p>No listings yet.</p>
-      )}
-      <ul className="owner-list">
-        {applications.map((application) => {
-          const name =
-            typeof application.payload["name"] === "string" &&
-            application.payload["name"]
-              ? application.payload["name"]
-              : "Untitled listing";
-          const reason =
-            application.status === "changes_requested" ||
-            application.status === "rejected"
-              ? application.events.find((event) => event.reason)?.reason
-              : undefined;
-          return (
-            <li className="owner-row" key={application.id}>
-              <div className="owner-row-main">
-                <h2>
-                  {application.publication?.published ? (
-                    <a
-                      href={`/${String(application.publication.kind ?? application.payload["type"])}/${encodeURIComponent(application.publication.slug)}`}
-                    >
-                      {name}
-                    </a>
-                  ) : (
-                    name
-                  )}
-                </h2>
-                <p className="staff-muted">
-                  {statusLabel[application.status] ?? application.status}
-                  {application.publication?.published ? " · Live" : ""}
-                </p>
-                {reason && <p className="field-hint">{reason}</p>}
-              </div>
-              <div className="owner-row-actions">
-                <OwnerListingActions
-                  application={application}
-                  session={session}
-                  product="mobility"
-                  editPath={`/list?application=${encodeURIComponent(application.id)}`}
-                  onChanged={(updated) =>
-                    setApplications((items) =>
-                      items.map((item) =>
-                        item.id === updated.id ? updated : item,
-                      ),
-                    )
-                  }
-                />
-                <button
-                  type="button"
-                  className="text-action"
-                  aria-expanded={selected === application.businessId}
-                  onClick={() =>
-                    setSelected((current) =>
-                      current === application.businessId
-                        ? ""
-                        : application.businessId,
-                    )
-                  }
-                >
-                  Billing
-                </button>
-              </div>
-              {selected === application.businessId && (
-                <BusinessBillingPanel
-                  key={selected}
-                  businessId={selected}
-                  session={session}
-                />
-              )}
-            </li>
-          );
-        })}
-      </ul>
-      {cursor && (
-        <button
-          type="button"
-          className="button secondary"
-          disabled={busy}
-          onClick={() => void load(cursor)}
-        >
-          Load more
-        </button>
-      )}
-      {busy && <p role="status">Loading your listings…</p>}
-      {session.staff && (
-        <p>
-          <a href="/staff">Staff workspace</a>
-        </p>
-      )}
-    </>
-  );
+import { HugeiconsIcon } from "@hugeicons/react";
+import Store01Icon from "@hugeicons/core-free-icons/Store01Icon";
+import LayoutListIcon from "@hugeicons/core-free-icons/LayoutListIcon";
+import Money01Icon from "@hugeicons/core-free-icons/Money01Icon";
+import Mail01Icon from "@hugeicons/core-free-icons/Mail01Icon";
+import { OwnerCatalogue } from "./owner-catalogue";
+import { BusinessProfileEditor } from "./business-profile-editor";
+import { BusinessBillingPanel } from "./business-billing-panel";
+import { NotificationInbox, EnquiryInbox } from "./notification-center";
+import { AuthSession, type Session } from "./auth-session";
+import { businessPage, businessRequest } from "../lib/business-api";
+import { liveMobility } from "../lib/config";
+export function BusinessDashboard(){return <section className="wrap section"><div className="owner-heading"><h1 className="directory-title">My businesses</h1><a className="button" href="/list">List a business</a></div>{liveMobility?<AuthSession>{session=><OwnerWorkspace key={session.scope} session={session}/>}</AuthSession>:<p>Business management is temporarily unavailable.</p>}</section>;}
+function OwnerWorkspace({session}:{session:Session}){
+ const [chosen,setChosen]=useState(()=>typeof window === "undefined"?"":new URLSearchParams(window.location.search).get("business")??"");
+ const query=useQuery({queryKey:["owner-business-selector",session.scope],queryFn:async()=>{const rows:typeof businessPage._type.items=[];let cursor:string|null=null;const seen=new Set<string>();do{const page:typeof businessPage._type=await businessRequest(`/businesses?limit=50${cursor?`&cursor=${encodeURIComponent(cursor)}`:''}`,businessPage,session.getToken);rows.push(...page.items.filter(row=>!row.products || row.products.some(value=>value.product === "mobility")));cursor=page.nextCursor;if(cursor&&seen.has(cursor))throw new Error("Businesses could not load. Retry.");if(cursor)seen.add(cursor);}while(cursor);return rows;},retry:false,gcTime:0});
+ const id=query.data?.some(row=>row.id===chosen)?chosen:query.data?.[0]?.id;
+ if(query.isPending)return <p role="status">Loading your businesses…</p>;
+ if(query.isError)return <p role="alert">{query.error.message}<Button variant="text" onClick={()=>void query.refetch()}>Retry</Button></p>;
+ if(!id)return <p>No businesses yet. <a href="/list">List your business</a>.</p>;
+ const label=(icon:typeof Store01Icon,text:string)=><span className="inline-flex items-center gap-2"><HugeiconsIcon icon={icon} size={18} strokeWidth={1.8}/>{text}</span>;
+ return <><label className="field mb-6"><span>Business</span><select value={id} onChange={event=>setChosen(event.target.value)}>{query.data.map(row=><option value={row.id} key={row.id}>{row.name}</option>)}</select></label><AccountTabs key={id} path="/my-businesses" tabs={[
+ {id:"profile",label:label(Store01Icon,"Business profile"),content:<BusinessProfileEditor businessId={id} session={session}/>},
+ {id:"listings",label:label(LayoutListIcon,"Fleet"),content:<OwnerCatalogue key={id} session={session} selectedBusinessId={id}/>},
+ {id:"enquiries",label:label(Mail01Icon,"Enquiries"),content:<EnquiryInbox session={session} product="mobility" businessId={id}/>},
+ {id:"billing",label:label(Money01Icon,"Billing"),content:<BusinessBillingPanel businessId={id} session={session}/>},
+ {id:"notifications",label:label(Mail01Icon,"Notifications"),content:<NotificationInbox session={session}/>}
+ ]}/></>;
 }

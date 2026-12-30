@@ -13,6 +13,7 @@ export function useStaffNavigation() {
     update({
       section,
       record: undefined,
+      businessId: undefined,
       cursor: undefined,
       status: undefined,
       q: undefined,

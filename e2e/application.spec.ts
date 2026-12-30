@@ -74,6 +74,7 @@ for (const item of cases)
     await page
       .getByLabel("Business or operator name")
       .fill("Test Mobility Business");
+    await page.getByRole("combobox", { name: "Region", exact: true }).selectOption("Central");
     await page.getByLabel("Base location").fill("Lilongwe");
     await page
       .getByLabel("Service areas", { exact: true })
@@ -122,6 +123,7 @@ for (const item of cases)
     await expect(
       page.getByText("Photos are optional", { exact: true }),
     ).toBeVisible();
+    await expect(page.getByText("Please stay on this page until your photos finish uploading.")).toBeVisible();
     await page.getByRole("button", { name: "Continue", exact: true }).click();
     await page
       .getByLabel("Contact name", { exact: true })
@@ -216,12 +218,12 @@ test("listing preview is disabled without JavaScript and linked in navigation", 
     await page.getByRole("button", { name: "Open menu", exact: true }).click();
     await page
       .getByRole("navigation", { name: "Mobile navigation" })
-      .getByRole("link", { name: /List your offering/ })
+      .getByRole("link", { name: /Get listed/ })
       .click();
   } else
     await page
       .locator("header")
-      .getByRole("link", { name: "List your offering", exact: true })
+      .getByRole("link", { name: "Get listed", exact: true })
       .click();
   await expect(page).toHaveURL(/\/list$/);
 });

@@ -1,5 +1,6 @@
 import { z } from "zod";
 export const providerStatuses = [
+  "all",
   "pending",
   "changes_requested",
   "approved",
@@ -18,7 +19,7 @@ export const rideStatuses = [
 ] as const;
 export const staffSearchSchema = z.object({
   section: z
-    .enum(["overview", "requests", "bookings", "providers", "settings"])
+    .enum(["overview", "requests", "bookings", "providers", "businesses", "listings", "billing", "audit", "settings"])
     .catch("overview")
     .default("overview"),
   view: z
@@ -29,6 +30,7 @@ export const staffSearchSchema = z.object({
     .enum([...providerStatuses, ...rideStatuses])
     .optional()
     .catch(undefined),
+  businessId: z.string().uuid().optional().catch(undefined),
   record: z.string().uuid().optional().catch(undefined),
   cursor: z.string().min(1).max(1000).optional().catch(undefined),
   q: z.string().trim().max(120).optional().catch(undefined),

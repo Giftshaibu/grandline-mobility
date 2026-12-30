@@ -6,8 +6,19 @@ import { directory, type Kind } from "../lib/directory";
 import { paths } from "../lib/categories";
 import { Availability } from "./availability";
 import { useEnquiry } from "./enquiry";
-import { DetailFacts, DetailLayout } from "@grandline/ui";
-export function MobilityDetail({ kind, slug }: { kind: Kind; slug: string }) {
+import {
+  MarketplaceDetail,
+  DetailSection,
+  Description,
+  IconFacts,
+  Specifications,
+  type SpecificationGroup,
+} from "@grandline/ui/marketplace-detail";
+import { ListingControls } from "@grandline/ui/marketplace-card";
+import Location01Icon from "@hugeicons/core-free-icons/Location01Icon";
+import Calendar03Icon from "@hugeicons/core-free-icons/Calendar03Icon";
+import Car01Icon from "@hugeicons/core-free-icons/Car01Icon";
+export function MobilityDetail({ kind, slug, initial }: { kind: Kind; slug: string; initial?: Awaited<ReturnType<typeof directory.detail>> }) {
   const query = useQuery({
     enabled: directory.supported,
     ...(!directory.supported
@@ -20,6 +31,7 @@ export function MobilityDetail({ kind, slug }: { kind: Kind; slug: string }) {
     queryKey: ["mobility", kind, slug],
     queryFn: ({ signal }) => directory.detail(slug, kind, signal),
     retry: false,
+    ...(initial ? {initialData:initial,staleTime:60000}:{}),
   });
   const sample =
     import.meta.env.DEV && !directory.supported
@@ -59,88 +71,108 @@ export function MobilityDetail({ kind, slug }: { kind: Kind; slug: string }) {
   const price = entry.price
     ? `MWK ${entry.price.amount.toLocaleString("en-MW")} / ${entry.price.unit}`
     : undefined;
-  const { phone, whatsapp } = entry.provider.contact;
-  const actions = (
-    <>
-      {price && <p className="grandline-detail-price">{price}</p>}
-      {enquiry.button}
-      {phone && (
-        <a className="button secondary" href={`tel:${phone}`}>
-          Call
-        </a>
-      )}
-      {whatsapp && (
-        <a
-          className="button secondary"
-          href={`https://wa.me/${whatsapp.replace(/\D/g, "")}`}
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          WhatsApp
-        </a>
-      )}
-    </>
-  );
-  const hasActions = !!price || enquiry.available || !!phone || !!whatsapp;
   return (
     <div className="wrap">
       {sample && <SampleNotice />}
-      <DetailLayout
+      <p>
+        <a href={`/businesses/${encodeURIComponent(entry.provider.slug)}`}>
+          View all listings from {entry.provider.name}
+        </a>
+      </p>
+      <MarketplaceDetail
         breadcrumb={breadcrumb}
         gallery={<ListingGallery images={entry.images} name={entry.title} />}
         status={entry.reviewStatus === "pending" ? "Pending review" : undefined}
         title={entry.title}
         meta={`${entry.location} · ${entry.provider.name}`}
-        actions={hasActions ? actions : undefined}
-        mobileAction={hasActions ? actions : undefined}
+        price={price}
+        contact={entry.provider.contact}
+        enquiry={enquiry.button}
+        controls={
+          <div className="relative flex gap-2">
+            <ListingControls
+              namespace="mobility"
+              reference={{ id: entry.id, slug: entry.slug, kind: entry.kind }}
+            />
+            <a className="button secondary" href="/saved">
+              Saved
+            </a>
+            <a className="button secondary" href="/compare">
+              Compare
+            </a>
+          </div>
+        }
       >
-        <DetailFacts
+        <IconFacts
           items={[
-            !!entry.make && ["Make", entry.make],
-            !!entry.model && ["Model", entry.model],
-            !!entry.year && ["Year", entry.year],
-            (entry.kind === "hire" ||
-              entry.kind === "commercial" ||
-              entry.kind === "bike-operator" || entry.kind === "kabaza" ||
-              entry.kind === "taxi-operator") &&
-              !!entry.passengerCapacity && [
-                "Passengers",
-                entry.passengerCapacity,
-              ],
-            (entry.kind === "commercial" || entry.kind === "heavy-duty") &&
-              entry.cargoCapacityKg !== undefined && [
-                "Load capacity",
-                `${entry.cargoCapacityKg.toLocaleString()} kg`,
-              ],
-            entry.kind === "hire" &&
-              !!entry.transmission && ["Transmission", entry.transmission],
-            entry.kind === "logistics" && [
-              "Service areas",
-              entry.serviceAreas.join(", "),
-            ],
-            entry.kind === "heavy-duty" &&
-              !!entry.vehicleType && ["Vehicle type", entry.vehicleType],
-            entry.kind === "heavy-duty" &&
-              entry.operatorIncluded !== undefined && [
-                "Operator",
-                entry.operatorIncluded ? "Included" : "Not included",
-              ],
+            { label: "Location", value: entry.location, icon: Location01Icon },
+            !!entry.year && {
+              label: "Year",
+              value: entry.year,
+              icon: Calendar03Icon,
+            },
+            {
+              label: "Business",
+              value: (
+                <a
+                  href={`/businesses/${encodeURIComponent(entry.provider.slug)}`}
+                >
+                  {entry.provider.name}
+                </a>
+              ),
+              icon: Car01Icon,
+            },
           ]}
         />
-        <p>{entry.description}</p>
+        <DetailSection title="About this listing">
+          <Description text={entry.description} />
+        </DetailSection>
+        <Specifications
+          groups={[
+            {
+              title: "Vehicle and service",
+              items: [
+                !!entry.make && ["Make", entry.make],
+                !!entry.model && ["Model", entry.model],
+                !!entry.year && ["Year", entry.year],
+                (entry.kind === "hire" ||
+                  entry.kind === "commercial" ||
+                  entry.kind === "bike-operator" ||
+                  entry.kind === "kabaza" ||
+                  entry.kind === "taxi-operator") &&
+                  !!entry.passengerCapacity && [
+                    "Passengers",
+                    entry.passengerCapacity,
+                  ],
+                (entry.kind === "commercial" || entry.kind === "heavy-duty") &&
+                  entry.cargoCapacityKg !== undefined && [
+                    "Load capacity",
+                    `${entry.cargoCapacityKg.toLocaleString()} kg`,
+                  ],
+                entry.kind === "hire" &&
+                  !!entry.transmission && ["Transmission", entry.transmission],
+                entry.kind === "logistics" && [
+                  "Service areas",
+                  entry.serviceAreas.join(", "),
+                ],
+                entry.kind === "heavy-duty" &&
+                  !!entry.vehicleType && ["Vehicle type", entry.vehicleType],
+                entry.kind === "heavy-duty" &&
+                  entry.operatorIncluded !== undefined && [
+                    "Operator",
+                    entry.operatorIncluded ? "Included" : "Not included",
+                  ],
+              ],
+            } satisfies SpecificationGroup,
+          ]}
+        />
         {entry.terms && (
           <section className="shop-section">
             <h2>Terms</h2>
-            <p>{entry.terms}</p>
+            <Description text={entry.terms} />
           </section>
         )}
-        {entry.provider.description && (
-          <section className="shop-section">
-            <h2>About {entry.provider.name}</h2>
-            <p>{entry.provider.description}</p>
-          </section>
-        )}
-      </DetailLayout>
+      </MarketplaceDetail>
       {enquiry.dialog}
     </div>
   );

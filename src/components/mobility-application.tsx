@@ -1,11 +1,13 @@
+import { useDraft } from "./live-application-actions";
+import { BusinessPrefill } from "./business-prefill";
+import { listingLocation } from "@grandline/ui/location";
 import { liveMobility } from "../lib/config";
 import {
-  DraftBusinessField,
   DraftController,
   DraftPhoneConsent,
   DraftSavedPhotos,
 } from "./live-application-actions";
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { ApplicationWizard } from "./application-wizard";
 import {
   ApplicationPhotos,
@@ -30,6 +32,7 @@ import {
 } from "../lib/mobility-application";
 import { optionalPrice } from "../lib/application-validation";
 export function MobilityApplicationFlow() {
+  const loadedBusiness = useRef("");
   const [draft, setDraft] = useState(emptyMobilityApplication);
   const photos = useApplicationPhotos();
   const [epoch, setEpoch] = useState(0);
@@ -59,12 +62,12 @@ export function MobilityApplicationFlow() {
       }}
     >
     <ApplicationWizard
-      title="List on Grandline Mobility"
+      title="Get listed"
       steps={mobilitySteps}
       validateStep={(step) => mobilityErrors(draft, step)}
       onReset={() => {
         setEpoch((value) => value + 1);
-        setDraft(emptyMobilityApplication());
+        loadedBusiness.current = ""; setDraft(emptyMobilityApplication());
         photos.setFiles([]);
       }}
       live={liveMobility}
@@ -81,13 +84,9 @@ export function MobilityApplicationFlow() {
           </>
         ) : (
           <>
-          {step === 1 && <DraftBusinessField />}
-          <MobilityApplicationFields
-            step={step}
-            draft={draft}
-            update={update}
-          />
-          {step === 4 && <DraftPhoneConsent />}
+          {step === 1 && <BusinessPrefill loaded={loadedBusiness} onPrefill={value => setDraft(previous => ({ ...previous, ...value }))} />}
+          <OfferingFields step={step} draft={draft} update={update}/>
+
           </>
         )
       }
@@ -153,7 +152,7 @@ export function MobilityApplicationFlow() {
                   ],
                   ["Name", draft.name],
                   ["Description", draft.description],
-                  ["Base location", draft.location],
+                  ["Base location", listingLocation(draft.location, draft.region)],
                   ["Service areas", draft.areas],
                 ]}
               />
@@ -185,4 +184,10 @@ export function MobilityApplicationFlow() {
     />
     </DraftController>
   );
+}
+
+function OfferingFields({step,draft,update}:{step:number;draft:MobilityApplication;update:(field:keyof MobilityApplication,value:string)=>void}){
+ const state=useDraft(),existing=state.kind === "ready" && !!state.businessId;
+ if(step===4&&existing)return <><p>WhatsApp and Call buttons use your business profile. <a href="/my-businesses?tab=profile">Manage business contacts</a>.</p>{!draft.phone&&<p role="alert">Add a business phone in your profile before submitting this vehicle.</p>}<label className="field"><span>Private notification email</span><input type="email" required value={draft.email} onChange={event=>update("email",event.target.value)}/></label></>;
+ return <><MobilityApplicationFields step={step} draft={draft} update={update}/>{step===4&&<DraftPhoneConsent/>}</>;
 }

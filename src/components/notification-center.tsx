@@ -230,10 +230,12 @@ const enquiryPage = z.object({
 });
 export function EnquiryInbox({
   session,
+  businessId,
   product,
   staff = false,
 }: {
   session: Session;
+  businessId?: string;
   product: "services" | "mobility";
   staff?: boolean;
 }) {
@@ -247,7 +249,7 @@ export function EnquiryInbox({
     try {
       setData(
         await businessRequest(
-          `/${staff ? "staff" : "me"}/product-enquiries?product=${product}&direction=${direction}`,
+          `/${staff ? "staff" : "me"}/product-enquiries?product=${product}${businessId ? `&businessId=${encodeURIComponent(businessId)}` : ""}&direction=${direction}`,
           enquiryPage,
           session.getToken,
         ),
