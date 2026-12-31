@@ -212,7 +212,7 @@ export function MobilityApplicationFields({ step, draft, update }: Props) {
         />
       </Field>
       <div className="application-wide">
-        <Field name="email" label="Contact email">
+        <Field name="email" label={draft.type === "bike-operator" ? "Contact email (optional)" : "Contact email"}>
           <input
             type="email"
             value={draft.email}

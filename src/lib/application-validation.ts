@@ -15,7 +15,7 @@ export function contactErrors(contact: {
   contactName: string;
   phone: string;
   email: string;
-}) {
+}, emailOptional = false) {
   const errors: Record<string, string> = {};
   if (!contact.contactName.trim())
     errors["contactName"] = "Contact name is required.";
@@ -24,7 +24,7 @@ export function contactErrors(contact: {
     contact.phone.replace(/\D/g, "").length < 7
   )
     errors["phone"] = "Enter a contact number with at least seven digits.";
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contact.email.trim()))
+  if ((!emailOptional || contact.email.trim()) && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contact.email.trim()))
     errors["email"] = "Enter a valid email address.";
   return errors;
 }

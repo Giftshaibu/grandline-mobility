@@ -112,3 +112,21 @@ it.each([false, true])(
     }
   },
 );
+it("takes motorcycle operators straight from business details to photos, then reviews without email", () => {
+ saved.resumed=false;
+ const {container}=render(<MobilityApplicationFlow/>);
+ const change=(key:string,value:string)=>fireEvent.change(document.getElementById("application-"+key)!,{target:{value}});
+ change("type","bike-operator");
+ fireEvent.click(screen.getByRole("button",{name:"Continue"}));
+ for(const [key,value] of Object.entries({...fields[1],businessType:"individual"}))change(key,value);
+ fireEvent.click(screen.getByRole("button",{name:"Continue"}));
+ expect(screen.getByRole("heading",{name:"Photos"})).toBeInTheDocument();
+ expect(container.querySelector(".grandline-step-caption")).toHaveTextContent("Step 3 of 5");
+ fireEvent.click(screen.getByRole("button",{name:"Continue"}));
+ expect(screen.getByLabelText("Contact email (optional)")).not.toBeRequired();
+ change("contactName","Rider");change("phone","0991000000");
+ fireEvent.click(screen.getByRole("button",{name:"Review"}));
+ expect(screen.getByRole("heading",{name:"Review",exact:true})).toBeInTheDocument();
+ expect(screen.queryByRole("heading",{name:"Offering details"})).not.toBeInTheDocument();
+ expect(container.querySelector(".grandline-step-caption")).toHaveTextContent("Step 5 of 5");
+});

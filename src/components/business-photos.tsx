@@ -23,6 +23,12 @@ export function BusinessPhotos({
   const [photos, setPhotos] = useState(media),
     [busy, setBusy] = useState(false),
     [error, setError] = useState("");
+  useEffect(() => {
+    setPhotos(current => {
+      const incoming = new Map(media.map(photo => [photo.id, photo]));
+      return [...current.filter(photo => !incoming.has(photo.id)), ...media];
+    });
+  }, [media]);
   async function add(files: FileList | null) {
     if (!files) return;
     setBusy(true);
@@ -102,6 +108,7 @@ export function BusinessPhotos({
                 path={path}
                 id={photo.id}
                 name={photo.originalFilename}
+                status={photo.status}
                 session={session}
               />
               <label className="flex min-h-11 items-center gap-2">
@@ -147,16 +154,22 @@ function Photo({
   path,
   id,
   name,
+  status,
   session,
 }: {
   path: string;
   id: string;
   name: string;
+  status: string;
   session: Session;
 }) {
   const [url, setUrl] = useState("");
+  const [attempt, setAttempt] = useState(0);
+  const [failed, setFailed] = useState(false);
   useEffect(() => {
     let active = true;
+    setUrl(""); setFailed(false);
+    if (status !== "uploaded") return;
     void businessRequest(
       `${path}/media/${id}/read`,
       z.object({ url: z.string() }),
@@ -165,18 +178,19 @@ function Photo({
       .then((value) => {
         if (active) setUrl(value.url);
       })
-      .catch(() => {});
+      .catch(() => { if (active) setFailed(true); });
     return () => {
       active = false;
     };
-  }, [path, id, session.scope]);
+  }, [path, id, status, session.scope, attempt]);
   return url ? (
     <img
       src={url}
       alt={name}
+      onError={() => { setUrl(""); setFailed(true); }}
       className="h-36 w-full rounded-md object-contain bg-surface"
     />
   ) : (
-    <p className="text-sm">Photo preview unavailable: {name}</p>
+    <div className="space-y-2 text-sm"><p>{status !== "uploaded" ? "Upload pending" : failed ? "Photo preview unavailable" : "Loading photo"}: {name}</p>{failed && <Button type="button" variant="text" onClick={() => setAttempt(value => value + 1)}>Retry photo preview</Button>}</div>
   );
 }

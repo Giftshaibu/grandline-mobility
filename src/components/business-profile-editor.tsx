@@ -113,7 +113,7 @@ function Editor({
         event.preventDefault();
         void save();
       }}
-      className="space-y-6"
+      className="business-profile-form space-y-6"
     >
       <h2 className="font-display text-xl font-bold">Business profile</h2>
       <p><a href={`/businesses/${encodeURIComponent(business.slug)}`}>View public storefront</a></p>

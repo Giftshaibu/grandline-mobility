@@ -22,6 +22,7 @@ import {
 import { MobilityApplicationFields } from "./mobility-application-fields";
 import {
   mobilitySteps,
+  mobilityStepIndices,
   mobilityErrors,
   mobilityFeeRows,
   emptyMobilityApplication,
@@ -35,6 +36,8 @@ export function MobilityApplicationFlow() {
   const loadedBusiness = useRef("");
   const [draft, setDraft] = useState(emptyMobilityApplication);
   const photos = useApplicationPhotos();
+  const stepIndices = mobilityStepIndices(draft.type);
+  const visibleStep = (original: number) => stepIndices.indexOf(original);
   const [epoch, setEpoch] = useState(0);
   const update = (field: keyof MobilityApplication, value: string) => {
     if (field === "type" && value !== draft.type) {
@@ -63,8 +66,8 @@ export function MobilityApplicationFlow() {
     >
     <ApplicationWizard
       title="Get listed"
-      steps={mobilitySteps}
-      validateStep={(step) => mobilityErrors(draft, step)}
+      steps={stepIndices.map(index => mobilitySteps[index]!)}
+      validateStep={(step) => mobilityErrors(draft, stepIndices[step]!)}
       onReset={() => {
         setEpoch((value) => value + 1);
         loadedBusiness.current = ""; setDraft(emptyMobilityApplication());
@@ -72,8 +75,9 @@ export function MobilityApplicationFlow() {
       }}
       live={liveMobility}
       fees={<ListingFeeGuide rows={mobilityFeeRows(draft)} />}
-      renderStep={(step) =>
-        step === 3 ? (
+      renderStep={(visibleIndex) => {
+        const step = stepIndices[visibleIndex]!;
+        return step === 3 ? (
           <>
             <DraftSavedPhotos />
             <ApplicationPhotos
@@ -89,7 +93,7 @@ export function MobilityApplicationFlow() {
 
           </>
         )
-      }
+      ;}}
       renderReview={(edit) => {
         const offering: [string, string][] = [
           ["Title", draft.title],
@@ -157,7 +161,7 @@ export function MobilityApplicationFlow() {
                 ]}
               />
             </ReviewSection>
-            <ReviewSection title="Offering details" step={2} edit={edit}>
+            {draft.type !== "bike-operator" && <ReviewSection title="Offering details" step={visibleStep(2)} edit={edit}>
               <ReviewFacts items={offering} />
               {["bike-operator","kabaza"].includes(draft.type) && (
                 <p>
@@ -165,16 +169,16 @@ export function MobilityApplicationFlow() {
                   implied.
                 </p>
               )}
-            </ReviewSection>
-            <ReviewSection title="Photos" step={3} edit={edit}>
+            </ReviewSection>}
+            <ReviewSection title="Photos" step={visibleStep(3)} edit={edit}>
               <PhotoGallery previews={photos.previews} />
             </ReviewSection>
-            <ReviewSection title="Contact details" step={4} edit={edit}>
+            <ReviewSection title="Contact details" step={visibleStep(4)} edit={edit}>
               <ReviewFacts
                 items={[
                   ["Contact name", draft.contactName],
                   ["Phone", draft.phone],
-                  ["Email", draft.email],
+                  ["Email", draft.email || "Not supplied"],
                 ]}
               />
             </ReviewSection>
@@ -188,6 +192,6 @@ export function MobilityApplicationFlow() {
 
 function OfferingFields({step,draft,update}:{step:number;draft:MobilityApplication;update:(field:keyof MobilityApplication,value:string)=>void}){
  const state=useDraft(),existing=state.kind === "ready" && !!state.businessId;
- if(step===4&&existing)return <><p>WhatsApp and Call buttons use your business profile. <a href="/my-businesses?tab=profile">Manage business contacts</a>.</p>{!draft.phone&&<p role="alert">Add a business phone in your profile before submitting this vehicle.</p>}<label className="field"><span>Private notification email</span><input type="email" required value={draft.email} onChange={event=>update("email",event.target.value)}/></label></>;
+ if(step===4&&existing)return <><p>WhatsApp and Call buttons use your business profile. <a href="/my-businesses?tab=profile">Manage business contacts</a>.</p>{!draft.phone&&<p role="alert">Add a business phone in your profile before submitting this vehicle.</p>}<label className="field"><span>Private notification email{draft.type === "bike-operator" ? " (optional)" : ""}</span><input type="email" required={draft.type !== "bike-operator"} value={draft.email} onChange={event=>update("email",event.target.value)}/></label></>;
  return <><MobilityApplicationFields step={step} draft={draft} update={update}/>{step===4&&<DraftPhoneConsent/>}</>;
 }

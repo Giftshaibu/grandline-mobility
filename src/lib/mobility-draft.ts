@@ -48,6 +48,11 @@ export function mobilityDraft(
         draft[key].trim() ? Number(draft[key].replaceAll(",", "")) : null,
       ]),
     ),
+    ...(draft.type === "bike-operator" ? {
+      title: draft.title.trim() || draft.name.trim(),
+      category: "motorcycle", passengers: 1, operator: "included",
+      terms: draft.terms.trim() || draft.description.trim(),
+    } : {}),
     location: listingLocation(draft.location, draft.region),
     serviceAreas: draft.areas
       .split(/[,\n]/)

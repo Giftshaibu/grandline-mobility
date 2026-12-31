@@ -66,6 +66,9 @@ export const mobilitySteps = [
   "Contact details",
   "Review",
 ];
+export function mobilityStepIndices(type: string) {
+  return type === "bike-operator" ? [0, 1, 3, 4, 5] : [0, 1, 2, 3, 4, 5];
+}
 export function offeringCategories(
   type: string,
 ): readonly (readonly [string, string])[] {
@@ -136,7 +139,7 @@ export function mobilityErrors(draft: MobilityApplication, step: number) {
     if (listingLocation(draft.location, draft.region).length > 120) errors["location"] = "Shorten the location to fit the selected region.";
     check("areas", required(draft.areas, "Service areas"));
   }
-  if (step === 2) {
+  if (step === 2 && draft.type !== "bike-operator") {
     check("title", required(draft.title, "Offering title"));
     if (
       !offeringCategories(draft.type).some(
@@ -196,7 +199,7 @@ export function mobilityErrors(draft: MobilityApplication, step: number) {
         errors["unit"] = "Choose a rate unit.";
     }
   }
-  if (step === 4) return contactErrors(draft);
+  if (step === 4) return contactErrors(draft, draft.type === "bike-operator");
   return errors;
 }
 export function mobilityFeeRows(draft: MobilityApplication) {

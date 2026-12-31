@@ -4,6 +4,7 @@ import {
   mobilityErrors,
   changeListingType,
   mobilityFeeRows,
+  mobilityStepIndices,
 } from "../src/lib/mobility-application";
 it("clears incompatible offering fields while preserving business/contact details", () => {
   const draft = {
@@ -98,4 +99,14 @@ it("preselects a single-passenger bicycle for Kabaza with operator guidance", ()
   expect(draft).toMatchObject({ category: "bicycle", passengers: "1", operator: "included" });
   expect(mobilityFeeRows(draft)).toEqual([{ label: "Kabaza operators", amount: 10000 }]);
   expect(mobilityErrors({ ...draft, passengers: "2" }, 2)).toHaveProperty("passengers");
+});
+
+it("skips motorcycle offering details and accepts an omitted email only for bike operators", () => {
+ const draft={...changeListingType(emptyMobilityApplication(),"bike-operator"),contactName:"Rider",phone:"0991000000"};
+ expect(mobilityStepIndices(draft.type)).toEqual([0,1,3,4,5]);
+ expect(mobilityStepIndices("hire")).toEqual([0,1,2,3,4,5]);
+ expect(mobilityErrors(draft,2)).toEqual({});
+ expect(mobilityErrors(draft,4)).toEqual({});
+ expect(mobilityErrors({...draft,email:"invalid"},4)).toHaveProperty("email");
+ expect(mobilityErrors({...draft,type:"hire"},4)).toHaveProperty("email");
 });
