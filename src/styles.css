@@ -19,13 +19,15 @@ body:has(.draft-feedback .grandline-photo-note) .grandline-photo-note:has(+ .pho
 }
 
 /* Compact native checks inside full-size labels, matching the listing forms. */
-.business-profile-form label:has(> input[type="checkbox"]) {
+.business-profile-form label:has(> input[type="checkbox"]),
+.draft-saved-photos label:has(> input[type="checkbox"]) {
   display: flex;
   align-items: center;
   gap: 0.75rem;
   min-height: 2.75rem;
 }
-.business-profile-form input[type="checkbox"] {
+.business-profile-form input[type="checkbox"],
+.draft-saved-photos input[type="checkbox"] {
   flex: 0 0 1.125rem;
   width: 1.125rem;
   height: 1.125rem;

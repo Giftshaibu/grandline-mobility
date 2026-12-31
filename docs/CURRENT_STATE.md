@@ -2,7 +2,7 @@
 
 Phase: implemented and tested locally; not pushed or deployed. Preserve the 30 December production release until these fixes are released together with the backend.
 
-Completed: business photo upload/read timing and retry, compact native checkboxes; Mobility motorcycle five-step flow with optional email and no offering-details step. Backend restores unambiguous legacy Services business photos without copying/deleting files and protects business references from cleanup. Auto Hub steering fixes are locally present and tested; do not include unrelated regional work.
+Completed: existing listing photo thumbnails load automatically in the edit flow, with retry and explicit Remove from listing controls; business photo upload/read timing and retry, compact native checkboxes; Mobility motorcycle five-step flow with optional email and no offering-details step. Backend restores unambiguous legacy Services business photos without copying/deleting files and protects business references from cleanup. Auto Hub steering fixes are locally present and tested; do not include unrelated regional work.
 
 Working set: `src/components/business-photos.tsx`, `business-profile-editor.tsx`, `src/styles.css`; Mobility application components, validation, draft adapter and wizard tests. Backend exact changes and pending migrations: `../grandline-backend/docs/LISTING_FIXES_20261231.md` and isolated backend release worktree.
 
