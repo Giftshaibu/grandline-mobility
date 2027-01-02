@@ -1,3 +1,4 @@
+import { CategoryCards } from "./category-cards";
 import { RegionSelect } from "@grandline/ui/location";
 import { liveMobility } from "../lib/config";
 import { ListingCallout } from "./listing-callout";
@@ -56,6 +57,13 @@ export function MobilityBrowser({
         />
       </div>
       <section className="wrap section">
+        <CategoryCards
+          items={path.categories.map(([slug, label]) => ({
+            slug,
+            label,
+            href: `/${kind}?category=${slug}`,
+          }))}
+        />
         <form
           key={JSON.stringify(search)}
           className="search-panel"
@@ -110,7 +118,9 @@ export function MobilityBrowser({
             "All categories"}{" "}
           · <a href={`/${kind}`}>Clear search</a>
         </p>
-        {import.meta.env.DEV && result?.state === "unavailable" && !liveMobility ? (
+        {import.meta.env.DEV &&
+        result?.state === "unavailable" &&
+        !liveMobility ? (
           <SampleCatalogue search={search} kind={kind} />
         ) : (
           <Availability

@@ -95,10 +95,17 @@ export function BusinessBillingPanel({
             </p>
           ) : (
             <p>
-              Your listing is live while staff review it. Payment deadlines do not hide your listing. The paid 30-day period starts when payment is verified.
+              Your listing is live while staff review it. Payment deadlines do
+              not hide your listing. The paid 30-day period starts when payment
+              is verified.
             </p>
           )}
-          {data.billing?.graceEndsAt && !data.billing.paidUntil && <p>Payment verification deadline: {new Date(data.billing.graceEndsAt).toLocaleString()}</p>}
+          {data.billing?.graceEndsAt && !data.billing.paidUntil && (
+            <p>
+              Payment verification deadline:{" "}
+              {new Date(data.billing.graceEndsAt).toLocaleString()}
+            </p>
+          )}
           <details>
             <summary>Category fee guidance</summary>
             <ul>
@@ -229,44 +236,49 @@ export function BusinessBillingPanel({
             {!data.payments.length && (
               <p>No payment references have been submitted.</p>
             )}
-            {data.payments.map((payment) => (
-              <div className="application-review-service" key={payment.id}>
-                <p>
-                  {payment.reference} · {money(payment.amount)} ·{" "}
-                  <strong>{payment.status}</strong>
-                </p>
-                {staff && payment.status === "pending" && (
-                  <div className="application-actions">
-                    <button
-                      type="button"
-                      className="button"
-                      disabled={!checked || !reason.trim()}
-                      onClick={() =>
-                        void change(`/payments/${payment.id}/verify`, {
-                          decision: "verified",
-                          reason,
-                        })
-                      }
-                    >
-                      Verify received payment
-                    </button>
-                    <button
-                      type="button"
-                      className="button secondary"
-                      disabled={!reason.trim()}
-                      onClick={() =>
-                        void change(`/payments/${payment.id}/verify`, {
-                          decision: "rejected",
-                          reason,
-                        })
-                      }
-                    >
-                      Reject reference
-                    </button>
-                  </div>
-                )}
-              </div>
-            ))}
+            <div className="staff-card-grid">
+              {data.payments.map((payment) => (
+                <div
+                  className="staff-record-card staff-card-content"
+                  key={payment.id}
+                >
+                  <p>
+                    {payment.reference} · {money(payment.amount)} ·{" "}
+                    <strong>{payment.status}</strong>
+                  </p>
+                  {staff && payment.status === "pending" && (
+                    <div className="application-actions">
+                      <button
+                        type="button"
+                        className="button"
+                        disabled={!checked || !reason.trim()}
+                        onClick={() =>
+                          void change(`/payments/${payment.id}/verify`, {
+                            decision: "verified",
+                            reason,
+                          })
+                        }
+                      >
+                        Verify received payment
+                      </button>
+                      <button
+                        type="button"
+                        className="button secondary"
+                        disabled={!reason.trim()}
+                        onClick={() =>
+                          void change(`/payments/${payment.id}/verify`, {
+                            decision: "rejected",
+                            reason,
+                          })
+                        }
+                      >
+                        Reject reference
+                      </button>
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
           </fieldset>
           <details>
             <summary>Billing audit history</summary>

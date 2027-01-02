@@ -11,10 +11,14 @@
 @import "@grandline/ui/marketplace.css";
 @import "./rides.css";
 
-.home-catalogue:has(> section:not(.home-catalogue-empty)) > .home-catalogue-empty { display: none; }
+.home-catalogue:has(> section:not(.home-catalogue-empty))
+  > .home-catalogue-empty {
+  display: none;
+}
 
 /* During an upload, keep the note with the progress bar. */
-body:has(.draft-feedback .grandline-photo-note) .grandline-photo-note:has(+ .photo-input) {
+body:has(.draft-feedback .grandline-photo-note)
+  .grandline-photo-note:has(+ .photo-input) {
   display: none;
 }
 
@@ -34,4 +38,157 @@ body:has(.draft-feedback .grandline-photo-note) .grandline-photo-note:has(+ .pho
   min-height: 0;
   padding: 0;
   accent-color: var(--brand);
+}
+
+.staff-card-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+  margin-block: 1.5rem;
+  padding: 0;
+  list-style: none;
+}
+@media (min-width: 700px) {
+  .staff-card-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (min-width: 1200px) {
+  .staff-card-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+.staff-record-card {
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+  background: var(--card);
+  display: flex;
+  flex-direction: column;
+}
+.staff-card-image,
+.staff-card-placeholder {
+  width: 100%;
+  aspect-ratio: 16/10;
+  object-fit: cover;
+  background: var(--surface);
+}
+.staff-card-placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font: 700 2rem var(--font-display);
+  color: var(--muted-foreground);
+}
+.staff-card-content {
+  padding: 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+.staff-card-content h2,
+.staff-card-content h3 {
+  margin: 0;
+  font: 700 1.125rem/1.4 var(--font-display);
+}
+.staff-card-status {
+  font-size: 0.875rem;
+  color: var(--muted-foreground);
+}
+.staff-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: auto;
+}
+.staff-business-heading {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-block: 1.5rem;
+}
+.staff-business-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-block: 1.5rem;
+}
+.staff-business-content {
+  background: var(--card);
+  padding: 1.25rem;
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+}
+.staff-participation {
+  margin-top: 2rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--border);
+  display: grid;
+  gap: 1rem;
+}
+.business-delete-dialog {
+  width: min(36rem, calc(100vw - 2rem));
+  max-height: 85dvh;
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+  padding: 1.5rem;
+  background: var(--card);
+  color: var(--foreground);
+}
+.business-delete-dialog::backdrop {
+  background: rgb(0 0 0 / 0.45);
+}
+.business-delete-dialog > * + * {
+  margin-top: 1rem;
+}
+
+.category-card-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+  margin: 1.25rem 0 2rem;
+}
+.category-card {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--line, #dedee2);
+  border-radius: 6px;
+  overflow: hidden;
+  text-decoration: none;
+  color: inherit;
+  background: white;
+}
+.category-card-image {
+  aspect-ratio: 16/9;
+  background: #f3f2f1;
+}
+.category-card-image img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.category-card > span {
+  padding: 1rem 1rem 0;
+  font-weight: 600;
+}
+.category-card .category-card-action {
+  font-size: 0.8rem;
+  color: #d71920;
+  padding: 0.5rem 1rem 1rem;
+}
+@media (min-width: 700px) {
+  .category-card-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (min-width: 1200px) {
+  .category-card-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
 }

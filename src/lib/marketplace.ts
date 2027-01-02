@@ -1,6 +1,10 @@
 import { paths } from "./categories";
 export const marketplaceLinks = [
-  {href:"/businesses",label:"Businesses",description:"Browse a business and its catalogue"},
+  {
+    href: "/businesses",
+    label: "Businesses",
+    description: "Browse a business and its catalogue",
+  },
   { href: "/hire", label: "Vehicle hire", description: "Cars, SUVs and vans" },
   {
     href: "/heavy-duty",
@@ -27,6 +31,11 @@ export const productName: string = "Mobility";
 export const searchDestination = "/hire";
 
 export function categoryLinks(href: string): { href: string; label: string }[] {
+  if (href === "/businesses")
+    return Object.entries(paths).map(([type, path]) => ({
+      href: `/businesses?type=${type}`,
+      label: path.title,
+    }));
   if (href === "/ride")
     return [
       { href: "/ride?type=bike", label: "Request a bike" },

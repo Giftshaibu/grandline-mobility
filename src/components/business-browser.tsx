@@ -1,4 +1,6 @@
-import { useState } from "react";
+import { useSearch, useNavigate } from "@tanstack/react-router";
+import { RegionSelect } from "@grandline/ui/location";
+import { paths } from "../lib/categories";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { z } from "zod";
 import { Button, CatalogueGrid } from "@grandline/ui";
@@ -13,16 +15,23 @@ const page = z.object({
   nextCursor: z.string().nullable(),
 });
 export function BusinessBrowser() {
-  const [q, setQ] = useState(""),
-    [draft, setDraft] = useState("");
+  const search = useSearch({ strict: false }) as {
+    q?: string;
+    category?: string;
+    location?: string;
+    region?: string;
+    type?: string;
+  };
+  const navigate = useNavigate();
+  const q = search.q ?? "";
   const query = useInfiniteQuery({
-    queryKey: ["public-businesses", "mobility", q],
+    queryKey: ["public-businesses", "mobility", search],
     initialPageParam: undefined as string | undefined,
     queryFn: async ({ pageParam, signal }) => {
       if (!apiBaseUrl)
         throw new Error("Business browsing is temporarily unavailable.");
       const response = await fetch(
-        `${apiBaseUrl}/api/v1/mobility/businesses?${new URLSearchParams({ q, ...(pageParam ? { cursor: pageParam } : {}) })}`,
+        `${apiBaseUrl}/api/v1/mobility/businesses?${new URLSearchParams({ ...Object.fromEntries(Object.entries(search).filter(([, value]) => !!value)), ...(pageParam ? { cursor: pageParam } : {}) })}`,
         { signal },
       );
       if (!response.ok)
@@ -40,19 +49,62 @@ export function BusinessBrowser() {
         className="mb-6 flex flex-wrap items-end gap-3"
         onSubmit={(event) => {
           event.preventDefault();
-          setQ(draft.trim());
+          const fields = new FormData(event.currentTarget);
+          void navigate({
+            to: "/businesses",
+            search: Object.fromEntries(
+              [...fields]
+                .map(([key, value]) => [key, String(value)])
+                .filter(([, value]) => !!value),
+            ),
+          });
         }}
+        key={JSON.stringify(search)}
       >
         <label className="field">
           <span>Find a business</span>
           <input
+            name="q"
             type="search"
-            value={draft}
+            defaultValue={q}
             maxLength={120}
-            onChange={(event) => setDraft(event.target.value)}
           />
         </label>
-        <Button type="submit">Search</Button>
+        <label className="field">
+          <span>Service type</span>
+          <select name="type" defaultValue={search.type ?? ""}>
+            <option value="">All service types</option>
+            {Object.entries(paths).map(([value, path]) => (
+              <option key={value} value={value}>
+                {path.title}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="field">
+          <span>Vehicle category</span>
+          <select name="category" defaultValue={search.category ?? ""}>
+            <option value="">All vehicle categories</option>
+            {[
+              ...new Map(
+                Object.values(paths)
+                  .flatMap<readonly [string, string]>((path) => path.categories)
+                  .map(([value, label]) => [value, label]),
+              ).entries(),
+            ].map(([value, label]) => (
+              <option key={value} value={value}>
+                {label}
+              </option>
+            ))}
+          </select>
+        </label>
+        <RegionSelect initial={search.region} />
+        <label className="field">
+          <span>Location</span>
+          <input name="location" defaultValue={search.location ?? ""} />
+        </label>
+        <Button type="submit">Find businesses</Button>
+        <a href="/businesses">Clear filters</a>
       </form>
       {query.isPending && <p role="status">Loading businesses…</p>}
       {query.isError && (
@@ -66,6 +118,10 @@ export function BusinessBrowser() {
       {query.data && !query.data.pages[0]?.items.length && (
         <p>No businesses found.</p>
       )}
+      <p className="criteria">
+        Businesses matching your search. Catalogue availability is shown
+        separately.
+      </p>
       <CatalogueGrid>
         {query.data?.pages
           .flatMap((value) => value.items)
@@ -75,7 +131,11 @@ export function BusinessBrowser() {
               href={`/businesses/${encodeURIComponent(business.slug)}`}
               title={business.name}
               image={business.images[0]}
-              meta={`${business.listingCount} listings`}
+              meta={
+                business.listingCount
+                  ? `${business.listingCount} catalogue listings`
+                  : "Business profile · no catalogue items yet"
+              }
               facts={[
                 !!business.location && {
                   label: "Location",

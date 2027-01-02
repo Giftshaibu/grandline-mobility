@@ -1,5 +1,5 @@
 import { RecordHeader, RecordRefresh, DetailFacts } from "@grandline/ui";
-import { RideFacts, RideRow } from "./ride-record";
+import { RideFacts } from "./ride-record";
 import { Link, useBlocker } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -180,15 +180,26 @@ export function Operations({ session }: { session: Session }) {
                     : "No requests in this queue."}
                 </p>
               )}
-              <ul className="grandline-record-list">
+              <div className="staff-card-grid">
                 {items.map((ride) => (
-                  <li key={ride.id}>
-                    <Link to="/staff" search={{ ...search, record: ride.id }}>
-                      <RideRow ride={ride} />
-                    </Link>
-                  </li>
+                  <article
+                    className="staff-record-card staff-card-content"
+                    key={ride.id}
+                  >
+                    <h3>{ride.pickup.address}</h3>
+                    <p>To {ride.destination.address}</p>
+                    <p className="staff-card-status">
+                      {staffLabel(ride.status)}
+                    </p>
+                    <p>
+                      {staffLabel(ride.kind)} · {malawiTime(ride.createdAt)}
+                    </p>
+                    <a className="button" href={`/staff/rides/${ride.id}`}>
+                      Manage ride
+                    </a>
+                  </article>
                 ))}
-              </ul>
+              </div>
               <div className="grandline-record-pages">
                 {search.cursor && (
                   <button

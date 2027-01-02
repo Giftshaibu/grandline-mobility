@@ -81,7 +81,8 @@ export function NotificationInbox({ session }: { session: Session }) {
     }
   }
   return (
-    <section id="notifications"
+    <section
+      id="notifications"
       aria-label="Account notifications"
       className="application-review-service"
     >
@@ -284,9 +285,12 @@ export function EnquiryInbox({
         <>
           <p>Showing the latest {data.limit} enquiries.</p>
           {!data.enquiries.length && <p>No enquiries yet.</p>}
-          <ul>
+          <ul className="staff-card-grid">
             {data.enquiries.map((item) => (
-              <li key={item.id}>
+              <li
+                className="staff-record-card staff-card-content"
+                key={item.id}
+              >
                 <strong>{item.listingName}</strong>
                 <p>{item.message}</p>
                 <p>

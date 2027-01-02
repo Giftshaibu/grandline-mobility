@@ -1,3 +1,4 @@
+import { useBlocker } from "@tanstack/react-router";
 import { paths } from "../lib/categories";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -73,6 +74,18 @@ function Editor({
     [reason, setReason] = useState(""),
     [busy, setBusy] = useState(false),
     [message, setMessage] = useState("");
+  const [baseline, setBaseline] = useState(() =>
+    JSON.stringify({ name: business.name, profile: business.profile }),
+  );
+  const dirty = baseline !== JSON.stringify({ name, profile });
+  useBlocker({
+    shouldBlockFn: () =>
+      dirty &&
+      !window.confirm(
+        "Leave this business profile and discard unsaved changes?",
+      ),
+    enableBeforeUnload: dirty,
+  });
   const update = <K extends keyof BusinessProfile>(
     key: K,
     value: BusinessProfile[K],
@@ -92,6 +105,12 @@ function Editor({
           expectedVersion: version,
           ...(staff ? { reason } : {}),
         },
+      );
+      setBaseline(
+        JSON.stringify({
+          name: result.business.name,
+          profile: result.business.profile,
+        }),
       );
       onSaved?.();
       setVersion(result.business.version);
@@ -116,7 +135,11 @@ function Editor({
       className="business-profile-form space-y-6"
     >
       <h2 className="font-display text-xl font-bold">Business profile</h2>
-      <p><a href={`/businesses/${encodeURIComponent(business.slug)}`}>View public storefront</a></p>
+      <p>
+        <a href={`/businesses/${encodeURIComponent(business.slug)}`}>
+          View public storefront
+        </a>
+      </p>
       <p className="text-sm text-muted-foreground">
         Changes update your business profile and its public contact details.
         Item edits are submitted separately for review.
@@ -167,7 +190,30 @@ function Editor({
           </label>
         ))}
       </div>
-      <fieldset><legend className="mb-3 font-semibold">Business categories</legend><div className="grid gap-2 sm:grid-cols-2">{Object.entries(paths).map(([value,entry])=>({value,label:entry.title})).map(({value,label})=><label key={value} className="flex min-h-11 items-center gap-2"><input type="checkbox" checked={profile.categories.includes(value)} onChange={event=>update("categories",event.target.checked?[...profile.categories,value]:profile.categories.filter(item=>item!==value))}/>{label}</label>)}</div></fieldset>
+      <fieldset>
+        <legend className="mb-3 font-semibold">Business categories</legend>
+        <div className="grid gap-2 sm:grid-cols-2">
+          {Object.entries(paths)
+            .map(([value, entry]) => ({ value, label: entry.title }))
+            .map(({ value, label }) => (
+              <label key={value} className="flex min-h-11 items-center gap-2">
+                <input
+                  type="checkbox"
+                  checked={profile.categories.includes(value)}
+                  onChange={(event) =>
+                    update(
+                      "categories",
+                      event.target.checked
+                        ? [...profile.categories, value]
+                        : profile.categories.filter((item) => item !== value),
+                    )
+                  }
+                />
+                {label}
+              </label>
+            ))}
+        </div>
+      </fieldset>
       <label className="field">
         <span>Service areas (one per line)</span>
         <textarea

@@ -56,10 +56,22 @@ export function StaffEnquiries({
         .toLowerCase()
         .includes((search.q ?? "").toLowerCase()),
     ) ?? [];
+  const detail = useQuery({
+    queryKey: ["staff-enquiry", session.scope, product, search.record],
+    queryFn: () =>
+      businessRequest(
+        `/staff/product-enquiries/${search.record}?product=${product}`,
+        z.object({ enquiry: staffEnquiryPage.shape.enquiries.element }),
+        session.getToken,
+      ),
+    enabled: !!search.record && !preview,
+    retry: false,
+  });
   const selected =
-    search.record && !preview
+    detail.data?.enquiry ??
+    (search.record && !preview
       ? data?.enquiries.find((item) => item.id === search.record)
-      : undefined;
+      : undefined);
   return (
     <section className="staff-panel" aria-label="Latest enquiries">
       <div className="staff-panel-heading">
@@ -122,9 +134,7 @@ export function StaffEnquiries({
       {data && !query.isError && (
         <>
           {!preview && (
-            <p className="staff-reference">
-              Latest {data.limit} · Malawi time
-            </p>
+            <p className="staff-reference">Latest {data.limit} · Malawi time</p>
           )}
           {search.record && !preview ? (
             <>
@@ -151,8 +161,10 @@ export function StaffEnquiries({
                 </article>
               ) : (
                 <p role="alert">
-                  This enquiry is not in the latest results or is no longer
-                  accessible. Return to the list and refresh.
+                  {detail.isPending
+                    ? "Loading enquiry…"
+                    : (detail.error?.message ??
+                      "This enquiry is no longer accessible.")}
                 </p>
               )}
             </>
@@ -165,32 +177,25 @@ export function StaffEnquiries({
                     : "No enquiries yet."}
                 </p>
               )}
-              <ul className="staff-list">
+              <div className="staff-card-grid">
                 {(preview ? filtered.slice(0, 4) : filtered).map((item) => (
-                  <li key={item.id}>
-                    <button
-                      type="button"
-                      className="staff-row staff-row-link"
-                      onClick={() =>
-                        update({
-                          section:
-                            product === "services" ? "requests" : "bookings",
-                          view: "enquiries",
-                          record: item.id,
-                          q: undefined,
-                        })
-                      }
-                    >
-                      <span>
-                        <strong>{item.listingName}</strong>
-                        <span className="staff-muted">
-                          {item.name} · {date(item.createdAt)}
-                        </span>
-                      </span>
-                    </button>
-                  </li>
+                  <article
+                    className="staff-record-card staff-card-content"
+                    key={item.id}
+                  >
+                    <h3>{item.listingName}</h3>
+                    <p>{item.name}</p>
+                    <p className="staff-reference">{date(item.createdAt)}</p>
+                    <p>
+                      {item.message.slice(0, 140)}
+                      {item.message.length > 140 ? "…" : ""}
+                    </p>
+                    <a className="button" href={`/staff/enquiries/${item.id}`}>
+                      Open enquiry
+                    </a>
+                  </article>
                 ))}
-              </ul>
+              </div>
             </>
           )}
         </>
@@ -252,33 +257,27 @@ export function StaffOverview({
         )}
         {query.data && !query.isError && (
           <>
-            {!query.data.items.length && (
-              <p>Nothing awaiting review.</p>
-            )}
-            <ul className="staff-list">
+            {!query.data.items.length && <p>Nothing awaiting review.</p>}
+            <div className="staff-card-grid">
               {query.data.items.slice(0, 4).map((item) => (
-                <li key={item.id}>
-                  <button
-                    type="button"
-                    className="staff-row staff-row-link"
-                    onClick={() =>
-                      update({
-                        section: "providers",
-                        status: "pending",
-                        record: item.id,
-                        cursor: undefined,
-                        q: undefined,
-                      })
-                    }
-                  >
-                    <strong>
-                      {String(item.payload["name"] || "Untitled provider")}
-                    </strong>
-                    <span className="staff-status">Awaiting review</span>
-                  </button>
-                </li>
+                <article
+                  className="staff-record-card staff-card-content"
+                  key={item.id}
+                >
+                  <h3>
+                    {String(
+                      item.payload["name"] ||
+                        item.payload["title"] ||
+                        "Untitled listing",
+                    )}
+                  </h3>
+                  <p className="staff-card-status">Awaiting review</p>
+                  <a className="button" href={`/staff/listings/${item.id}`}>
+                    Manage listing
+                  </a>
+                </article>
               ))}
-            </ul>
+            </div>
           </>
         )}
       </section>
