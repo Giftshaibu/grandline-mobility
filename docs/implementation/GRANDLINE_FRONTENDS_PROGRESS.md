@@ -93,3 +93,8 @@ Mobility public catalogue/categories/details, authenticated real enquiries and s
 ## 30 November 2026 - image uploads (not deployed)
 
 Shared UI 0.9.2 and application photo controls implemented locally. See ../IMAGE_PIPELINE_HANDOFF.md and sibling Auto Hub image-upload-results.md. Production release remains separately authorized; preserve unrelated deployment work.
+
+
+## 2 January 2027 - grid discovery deployed
+
+Both frontends and backend were released together. See [release evidence](../GRID_DISCOVERY_RELEASE_20270102.md) for focused review, live findings, backups and rollback paths.
